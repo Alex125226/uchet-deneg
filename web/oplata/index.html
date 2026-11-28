@@ -115,7 +115,10 @@ table.mx td.zero{color:var(--mut)}table.mx td.tt-tot{font-weight:700}table.mx th
  <div class="card"><div class="grid2"><div><label class="l" for="s-from">Дата с</label><input type="date" id="s-from"></div><div><label class="l" for="s-to">Дата по</label><input type="date" id="s-to"></div></div>
  <div class="presets"><button class="btn ghost" data-pr="week">Эта неделя</button><button class="btn ghost" data-pr="month">Этот месяц</button><button class="btn ghost" data-pr="prev">Прошлый месяц</button><button class="btn ghost" id="csv" hidden>Скачать CSV</button></div></div>
  <div class="kpis" id="s-kpi"></div>
- <div class="card"><h2>Приходы и оплаты по точкам</h2><div class="scroll"><table id="s-tab"></table></div></div>
+ <div class="card"><h2>ПФ</h2><div class="scroll"><table id="s-pf"></table></div></div>
+ <div class="card"><h2>Файно</h2><div class="scroll"><table id="s-fa"></table></div></div>
+ <div class="card"><h2>Кондитерка</h2><div class="scroll"><table id="s-ko"></table></div></div>
+ <div class="card"><h2>Все поставщики по точкам</h2><div class="scroll"><table id="s-tab"></table></div></div>
  <div class="card"><h2>Приход нетто по точкам</h2><div id="s-bars"></div></div>
 </section>
 <section id="v-debt" hidden>
@@ -300,6 +303,19 @@ function drawSum(){
  }
  {const o=agg(L.filter(x=>x.p==="Все"||x.p==="Запорожье"));if(o.pay)h+=tr("Общая оплата (все ТТ)",o,"reg")}
  h+=tr("ИТОГО",T,"tot");$("s-tab").innerHTML=h;
+ /* отдельные таблицы по поставщикам */
+ const supT=(sp,ret)=>{const Ls=L.filter(x=>x.s===sp),sum=(f)=>Ls.filter(f).reduce((q,x)=>q+x.v,0);
+  const head=`<tr><th>Точка</th><th>Приход</th>${ret?"<th>Возврат</th>":""}<th>Оплата</th><th>Разница</th></tr>`;
+  let r="",TI=0,TR=0;
+  for(const reg of ["Каменское","Запорожье"]){let RI=0,RR=0,n=0;
+   for(const p of POINTS.filter(q=>q[1]===reg).map(q=>q[0])){const i=sum(x=>x.p===p&&x.t==="in"),rt=sum(x=>x.p===p&&x.t==="ret");if(!i&&!rt)continue;n++;RI+=i;RR+=rt;
+    r+=`<tr><td>${esc(p)}</td><td>${fmt(i)}</td>${ret?`<td>${fmt(rt)}</td>`:""}<td>—</td><td>${fmt(i-rt)}</td></tr>`}
+   if(n>1)r+=`<tr class="reg"><td>Итого ${reg}</td><td>${fmt(RI)}</td>${ret?`<td>${fmt(RR)}</td>`:""}<td>—</td><td>${fmt(RI-RR)}</td></tr>`;TI+=RI;TR+=RR}
+  const P=sum(x=>x.t==="pay"),df=TI-TR-P;
+  r+=`<tr class="reg"><td>Оплата (общая)</td><td>—</td>${ret?"<td>—</td>":""}<td>${fmt(P)}</td><td>${fmt(P?-P:0)}</td></tr>`;
+  r+=`<tr class="tot"><td>ИТОГО</td><td>${fmt(TI)}</td>${ret?`<td>${fmt(TR)}</td>`:""}<td>${fmt(P)}</td><td class="${df>0.005?"neg":df<-0.005?"pos":""}">${fmt(df)}</td></tr>`;
+  return head+r};
+ $("s-pf").innerHTML=supT("ПФ",false);$("s-fa").innerHTML=supT("Файно",true);$("s-ko").innerHTML=supT("Кондитерка",false);
  const k=[["Приход нетто",T.net],["ПФ",T.pf],["Файно − возврат",T.fa-T.ret],["Оплачено",T.pay]];
  $("s-kpi").innerHTML=k.map(([n,v])=>`<div class="kpi"><span>${n}</span><div class="big">${fmt(v)}</div></div>`).join("");
  const mx=Math.max(1,...per.map(p=>p[1]));
@@ -500,7 +516,7 @@ async function boot(){if(booting||!KEYC)return;booting=true;setStatus("Загр�
 $("l-go").addEventListener("click",()=>{const k=$("l-key").value.trim();if(k.length<20){$("l-err").textContent="Код слишком короткий";return}KEYC=k;$("l-err").textContent="";boot()});
 $("l-key").addEventListener("keydown",e=>{if(e.key==="Enter")$("l-go").click()});
 $("logout").addEventListener("click",()=>{try{localStorage.removeItem("oplata-key")}catch(e){}location.reload()});
-const APP_VER="2026-11-28.7";
+const APP_VER="2026-11-28.8";
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&KEYC&&Date.now()-loadedAt>15000)boot()});
 setInterval(()=>{if(!document.hidden&&KEYC&&!EDIT&&Date.now()-loadedAt>25000)boot()},30000);
 $("refresh").addEventListener("click",()=>{if(KEYC)boot()});
