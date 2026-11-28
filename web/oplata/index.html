@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Оплата и учёт</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: рабочий инструмент бухгалтера сети, спокойный и точный
+   IDEA: кассовая книга поставок — каждая строка приход/возврат/оплата
+   PICTURE: сама форма ввода и сводная таблица с полосами долга
+   COLOUR and TYPE: глубокий ледяной синий, белый, акцент — красный долг; Inter Tight + Inter
+   LAYOUT: шапка-полоса, вкладки внизу на телефоне, одна колонка до 720px */
+:root{color-scheme:light dark;--bg:light-dark(#f4f7fb,#0c1320);--card:light-dark(#fff,#141e30);--ink:light-dark(#0d1b2e,#e8eef7);--mut:light-dark(#5b6b80,#8fa0b8);--line:light-dark(#dfe6ef,#24324a);--ice:#1d4ed8;--ice2:light-dark(#dbe7ff,#1b2d55);--red:#d92d20;--grn:#0f9f6e;--head:#0b1f44}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,.big{font-family:"Inter Tight",Inter,sans-serif}
+header{background:var(--head);color:#fff;padding:18px max(4vw,16px) 22px}
+header .row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;max-width:1100px;margin:auto}
+header h1{margin:0;font-size:26px;line-height:1.1}
+header small{color:#9fb6e0;display:block;font-size:13px}
+.demo.bad{background:#ffd5d1;color:#8a1c12}
+.demo{background:#c9f2df;color:#064e35;font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;white-space:nowrap}
+main{max-width:1100px;margin:auto;padding:16px max(4vw,16px)}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);z-index:5}
+nav button{background:none;border:0;color:var(--mut);font:600 13px Inter,sans-serif;padding:10px 4px 14px;min-height:56px;cursor:pointer}
+nav button b{display:block;font-size:19px;line-height:1.2}
+nav button.on{color:var(--ice);box-shadow:inset 0 3px 0 var(--ice)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+h2{font-size:20px;margin:0 0 12px}
+label.l{display:block;font-size:13px;color:var(--mut);margin:12px 0 6px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 12px;font:500 15px Inter,sans-serif;min-height:42px;cursor:pointer}
+.chips button.on{background:var(--ice);border-color:var(--ice);color:#fff}
+input,select{font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:44px;width:100%}
+input.sum{font:700 32px "Inter Tight",sans-serif;text-align:right;padding:8px 14px}
+:focus-visible{outline:3px solid #7aa2ff;outline-offset:1px}
+.btn{background:var(--ice);color:#fff;border:0;border-radius:12px;font:700 17px Inter,sans-serif;padding:14px;width:100%;min-height:52px;margin-top:16px;cursor:pointer}
+.btn.ghost{background:var(--ice2);color:var(--ink);font-size:15px;padding:10px 14px;min-height:44px;width:auto;margin:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.list .it{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.t-in{background:#e0ecff;color:#1d4ed8}.t-ret{background:#fff1d6;color:#9a5b00}.t-pay{background:#d8f5e8;color:#0a7a52}
+.amt{font-weight:600;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.x{background:none;border:0;color:var(--mut);font-size:20px;width:36px;height:36px;cursor:pointer;border-radius:8px}
+.dhead{font-size:13px;color:var(--mut);font-weight:600;margin:14px 0 0;display:flex;justify-content:space-between}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+th{font-size:12px;color:var(--mut);font-weight:600}
+tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
+tr.reg td{background:var(--ice2);font-weight:600}
+.scroll{overflow-x:auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.kpi span{font-size:13px;color:var(--mut)}.kpi .big{font-size:clamp(22px,5vw,30px);font-weight:800;line-height:1.15;white-space:nowrap}
+.neg{color:var(--red)}.pos{color:var(--grn)}
+.bar{height:10px;border-radius:5px;background:var(--ice);min-width:2px}
+.brow{display:grid;grid-template-columns:110px minmax(0,1fr) 100px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.note{font-size:13px;color:var(--mut)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--head);color:#fff;padding:10px 18px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+.seg{display:inline-flex;background:#ffffff1a;border-radius:12px;padding:4px;margin-top:14px;gap:4px;flex-wrap:wrap}
+.seg button{background:none;border:0;color:#c8d6f0;font:600 14px Inter,sans-serif;padding:9px 14px;border-radius:9px;min-height:40px;cursor:pointer}
+.seg button.on{background:#fff;color:var(--head)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+input.s2{font-size:22px}
+.kpis.k4{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.kpi.tt .big{font-size:18px}.kpi.tt div.sm{font-size:13px;color:var(--mut)}
+.com{font-size:12px;color:var(--mut);display:block}
+details.card summary{font:700 18px "Inter Tight",sans-serif;cursor:pointer;min-height:32px}
+.sadd{display:flex;gap:8px;margin:10px 0}.sadd input{flex:1}
+.srow{display:flex;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}.srow>input{flex:1;min-height:40px;padding:6px 10px}
+.ck{font-size:13px;color:var(--mut);display:flex;gap:4px;align-items:center;white-space:nowrap}.ck input{width:18px;min-height:18px}
+.x.ok{color:var(--grn);font-weight:700}
+table.mx td.zero{color:var(--mut)}table.mx td.tt-tot{font-weight:700}table.mx th:last-child,table.mx td:last-child{border-left:2px solid var(--line)}
+@media(max-width:600px){.grid3{grid-template-columns:minmax(0,1fr)}}
+#login{position:fixed;inset:0;background:var(--head);display:grid;place-items:center;z-index:20;padding:20px}#login[hidden]{display:none}
+.lbox{background:var(--card);border-radius:16px;padding:24px;width:min(380px,100%)}.lbox h1{margin:0 0 6px;font-size:26px}.err{color:var(--red);min-height:1.4em;margin:8px 0 0}
+#edit{position:fixed;inset:0;background:#0b1f44cc;display:grid;place-items:center;z-index:15;padding:16px;overflow:auto}#edit[hidden]{display:none}
+.ebox{width:min(520px,100%)}.ebox h2{margin:0 0 4px}.erow{display:flex;gap:10px;justify-content:flex-end;align-items:center}.erow .btn{width:auto;margin:0;padding:12px 22px}
+.list .x{width:34px;padding:0}
+.hr{display:flex;gap:8px;align-items:center}.rbtn{background:#ffffff1f;color:#fff;border:0;border-radius:10px;width:44px;height:40px;font-size:20px;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(min-width:900px){nav{position:sticky;top:0;bottom:auto;max-width:1100px;margin:auto;border:0;border-bottom:1px solid var(--line);grid-template-columns:repeat(4,max-content)}nav button{padding:12px 20px;min-height:48px}nav button b{display:inline;margin-right:6px}body{padding-bottom:20px}.toast{bottom:30px}}
+@media(max-width:600px){table{font-size:13px}.brow{grid-template-columns:84px minmax(0,1fr) 84px}}
+</style></head><body>
+<header><div class="row"><div><h1 id="h-title">Оплата поставщикам</h1><small id="h-sub">ПФ, Файно, Кондитерка · данные из «Оплата.xlsx»</small></div><span class="hr"><button class="rbtn" id="refresh" aria-label="Обновить данные" title="Обновить данные">↻</button><span class="demo" id="status">Загрузка…</span></span></div>
+<div class="row"><div class="seg" id="mod"><button data-m="v" class="on">Оплата ПФ / Файно</button><button data-m="w">Приход / Расход ТТ</button></div></div></header>
+<nav id="nav"><button data-v="add" class="on"><b>+</b>Внести</button><button data-v="log"><b>≡</b>Журнал</button><button data-v="sum"><b>Σ</b>Свод</button><button data-v="debt"><b>₴</b>Долги</button></nav>
+<main>
+<section id="v-add">
+ <div class="card">
+  <h2>Новая запись</h2>
+  <div class="grid2"><div><label class="l" for="f-date">Дата</label><input type="date" id="f-date"></div>
+  <div><label class="l">Операция</label><div class="chips" id="f-type"></div></div></div>
+  <label class="l">Точка</label><div class="chips" id="f-point"></div>
+  <label class="l">Поставщик</label><div class="chips" id="f-sup"></div>
+  <div id="f-mwrap"><label class="l">Способ оплаты</label><div class="chips" id="f-meth"></div></div>
+  <label class="l" for="f-sum">Сумма, грн</label><input class="sum" id="f-sum" inputmode="decimal" placeholder="0,00" autocomplete="off">
+  <button class="btn" id="f-save">Сохранить</button>
+ </div>
+ <div class="card"><h2 id="day-h">За день</h2><div class="list" id="day-list"></div></div>
+ <details class="card"><summary>Справочник поставщиков</summary><p class="note">Измените название и нажмите ✓ — оно поменяется во всех записях. Удаление убирает поставщика из списка, старые записи остаются.</p><div id="v-sups"></div></details>
+</section>
+<section id="v-log" hidden>
+ <div class="card"><div class="grid2"><div><label class="l" for="g-p">Точка</label><select id="g-p"></select></div><div><label class="l" for="g-s">Поставщик</label><select id="g-s"></select></div></div>
+ <div class="grid3"><div><label class="l" for="g-q">Поиск</label><input id="g-q" type="search" placeholder="Поставщик, ТТ, сумма, комментарий"></div><div><label class="l" for="g-from">Дата с</label><input type="date" id="g-from"></div><div><label class="l" for="g-to">Дата по</label><input type="date" id="g-to"></div></div>
+ <p class="note" id="g-info"></p>
+ <div id="log-list" class="list"></div></div>
+</section>
+<section id="v-sum" hidden>
+ <div class="card"><div class="grid2"><div><label class="l" for="s-from">Дата с</label><input type="date" id="s-from"></div><div><label class="l" for="s-to">Дата по</label><input type="date" id="s-to"></div></div>
+ <div class="presets"><button class="btn ghost" data-pr="week">Эта неделя</button><button class="btn ghost" data-pr="month">Этот месяц</button><button class="btn ghost" data-pr="prev">Прошлый месяц</button><button class="btn ghost" id="csv" hidden>Скачать CSV</button></div></div>
+ <div class="kpis" id="s-kpi"></div>
+ <div class="card"><h2>Приходы и оплаты по точкам</h2><div class="scroll"><table id="s-tab"></table></div></div>
+ <div class="card"><h2>Приход нетто по точкам</h2><div id="s-bars"></div></div>
+</section>
+<section id="v-debt" hidden>
+ <div class="card"><label class="l" for="d-to">Долг на дату</label><input type="date" id="d-to" style="max-width:220px">
+ <p class="note">Долг = приход − возврат − оплата, с начала учёта. Оплаты ПФ по Запорожью идут общей суммой, поэтому долг ПФ считается по региону целиком.</p></div>
+ <div class="kpis" id="d-kpi"></div>
+ <div class="card"><h2>Все долги</h2><div class="grid2"><div><label class="l" for="d-fp">ТТ</label><select id="d-fp"></select></div><div><label class="l" for="d-fs">Поставщик</label><select id="d-fs"></select></div></div>
+ <p class="note" id="d-cnt"></p><p class="note">Неоплаченные приходы: оплаты и возвраты гасят сначала самые старые приходы (FIFO). Приходы Запорожья гасятся общей оплатой региона.</p>
+ <div class="scroll"><table id="d-list"></table></div></div>
+ <div class="card"><h2>Долг: поставщик × ТТ</h2><div class="scroll"><table id="d-mx" class="mx"></table></div></div>
+ <div class="card"><h2>Подробно: приход, возврат, оплата</h2><div class="scroll"><table id="d-tab"></table></div></div>
+ <div class="card"><button class="btn ghost" id="reset">Обновить данные</button> <button class="btn ghost" id="logout">Выйти</button> <span class="note" id="ver"></span> <span class="note">Данные общие для всех, у кого есть код доступа.</span></div>
+</section>
+<section id="w-add" hidden>
+ <div class="card"><h2>Новая запись</h2>
+  <div class="grid2"><div><label class="l" for="w-date">Дата</label><input type="date" id="w-date"></div>
+  <div><label class="l" for="w-sup">Поставщик / статья</label><input id="w-sup" list="w-sups" placeholder="Начните вводить" autocomplete="off"><datalist id="w-sups"></datalist></div></div>
+  <label class="l">ТТ</label><div class="chips" id="w-tt"></div>
+  <div class="grid3"><div><label class="l" for="w-in">Приход</label><input class="sum s2" id="w-in" inputmode="decimal" placeholder="0"></div>
+  <div><label class="l" for="w-ret">Возврат</label><input class="sum s2" id="w-ret" inputmode="decimal" placeholder="0"></div>
+  <div><label class="l" for="w-pay">Оплата</label><input class="sum s2" id="w-pay" inputmode="decimal" placeholder="0"></div></div>
+  <div class="grid2"><div><label class="l" for="w-debt">Долг (не оплачено)</label><input id="w-debt" inputmode="decimal" placeholder="0"></div>
+  <div><label class="l" for="w-com">Комментарий</label><input id="w-com" placeholder="бонус, за Уральскую…"></div></div>
+  <button class="btn" id="w-save">Сохранить</button></div>
+ <div class="card"><h2 id="w-day-h">Итоги дня по ТТ</h2><div class="kpis k4" id="w-day-k"></div><div class="list" id="w-day-list"></div></div>
+ <details class="card"><summary>Справочник поставщиков и статей</summary><p class="note">Галочка «расход» — статья идёт в блок «Расходы и движения», а не в поставщиков. Изменение названия (✓) применяется ко всем записям.</p><div id="w-sups-ed"></div></details>
+</section>
+<section id="w-log" hidden>
+ <div class="card"><div class="grid2"><div><label class="l" for="wl-tt">ТТ</label><select id="wl-tt"></select></div><div><label class="l" for="wl-s">Поставщик</label><select id="wl-s"></select></div></div>
+ <div class="grid3"><div><label class="l" for="wl-q">Поиск</label><input id="wl-q" type="search" placeholder="Поставщик, ТТ, сумма, комментарий"></div><div><label class="l" for="wl-from">Дата с</label><input type="date" id="wl-from"></div><div><label class="l" for="wl-to">Дата по</label><input type="date" id="wl-to"></div></div>
+ <p class="note" id="wl-info"></p>
+ <div id="wl-list" class="list"></div></div>
+</section>
+<section id="w-sum" hidden>
+ <div class="card"><div class="grid3"><div><label class="l" for="ws-from">Дата с</label><input type="date" id="ws-from"></div><div><label class="l" for="ws-to">Дата по</label><input type="date" id="ws-to"></div><div><label class="l" for="ws-tt">ТТ</label><select id="ws-tt"></select></div></div>
+ <div class="presets"><button class="btn ghost" data-wpr="week">Эта неделя</button><button class="btn ghost" data-wpr="month">Этот месяц</button><button class="btn ghost" data-wpr="prev">Прошлый месяц</button><button class="btn ghost" id="wcsv" hidden>Скачать CSV</button></div></div>
+ <div class="kpis" id="ws-kpi"></div>
+ <div class="card"><h2>По ТТ</h2><div class="scroll"><table id="ws-tt-tab"></table></div></div>
+ <div class="card"><h2>Поставщики</h2><div class="scroll"><table id="ws-sup"></table></div></div>
+ <div class="card"><h2>Расходы и движения</h2><div class="scroll"><table id="ws-exp"></table></div></div>
+</section>
+<section id="w-debt" hidden>
+ <div class="card"><h2>Все долги</h2><div class="grid2"><div><label class="l" for="wd-tt">ТТ</label><select id="wd-tt"></select></div><div><label class="l" for="wd-s">Поставщик</label><select id="wd-s"></select></div></div>
+ <div class="grid2"><div><label class="l" for="wd-from">Дата с (пусто — все)</label><input type="date" id="wd-from"></div><div><label class="l" for="wd-to">по</label><input type="date" id="wd-to"></div></div>
+ <div class="scroll" style="margin-top:12px"><table id="wd-tab"></table></div></div>
+ <div class="card">
+ <label class="l">Что считать долгом</label><div class="chips" id="wd-mode"><button type="button" data-k="g" class="on">Отмеченный долг</button><button type="button" data-k="b">Приход − возврат − оплата</button></div>
+ <p class="note">«Отмеченный долг» — записи с заполненным полем «Долг», как лист «Долг» в файле. «Приход − возврат − оплата» — расчётный остаток по поставщику за период (оплаты по банку сюда не попадают).</p></div>
+ <div class="kpis" id="wd-kpi"></div>
+ <div class="card"><h2 id="wd-mx-h">Долг: поставщик × ТТ</h2><div class="scroll"><table id="wd-mx" class="mx"></table></div></div>
+
+ <div class="card"><button class="btn ghost" id="w-reset">Обновить данные</button> <span class="note">Данные общие для всех, у кого есть код доступа.</span></div>
+</section>
+</main>
+<div id="login" hidden><div class="lbox"><h1>Оплата и учёт</h1><p class="note">Введите код доступа. Его выдаёт руководитель.</p>
+<input id="l-key" type="password" autocomplete="current-password" placeholder="Код доступа"><button class="btn" id="l-go">Войти</button><p class="err" id="l-err"></p></div></div>
+<div id="edit" hidden role="dialog" aria-modal="true" aria-labelledby="e-h"><div class="lbox ebox"><h2 id="e-h">Изменить запись</h2><div id="e-body"></div><p class="err" id="e-err"></p>
+<div class="erow"><button class="btn ghost" id="e-cancel">Отмена</button><button class="btn" id="e-save">Сохранить</button></div></div></div>
+<div class="toast" id="toast"></div>
+<script>{
+
+const POINTS=[["Матросова","Каменское"],["Мира","Каменское"],["Уральская","Каменское"],["Юбилейный","Каменское"],["Крытый","Запорожье"],["Чумаченко","Запорожье"],["Чайка","Запорожье"],["Запорожье","Запорожье"]];
+const REG=Object.fromEntries(POINTS);
+const PLABEL=p=>p==="Запорожье"?"Запорожье (общая)":p;
+let SUPS=["ПФ","Файно","Кондитерка"];
+const saveSups=()=>saveSettings();
+/* таблица-разрез: строки × столбцы, итоги по строкам и столбцам */
+function matrix(rows,cols,cell,rowHead,colLabel){
+ const ct=cols.map(()=>0);let g=0;
+ const body=rows.map(r=>{let rt=0;const tds=cols.map((c,i)=>{const v=cell(r,c);rt+=v;ct[i]+=v;return `<td class="${v>0.005?"neg":v<-0.005?"pos":"zero"}">${Math.abs(v)<0.005?"—":fmt(v)}</td>`}).join("");g+=rt;return {rt,h:`<tr><td>${esc(r)}</td>${tds}<td class="tt-tot ${rt>0.005?"neg":""}">${fmt(rt)}</td></tr>`}}).filter(x=>Math.abs(x.rt)>0.005||true);
+ return `<tr><th>${rowHead}</th>${cols.map(c=>`<th>${esc(colLabel?colLabel(c):c)}</th>`).join("")}<th>Итого</th></tr>`+body.map(x=>x.h).join("")+`<tr class="tot"><td>ИТОГО</td>${ct.map(v=>`<td>${fmt(v)}</td>`).join("")}<td>${fmt(g)}</td></tr>`;
+}
+/* редактор справочника поставщиков */
+function supEditor(box,get,opts){
+ const draw=()=>{const L=get();box.innerHTML=`<div class="sadd"><input placeholder="Новый поставщик" aria-label="Новый поставщик"><button class="btn ghost" data-a="add">Добавить</button></div>`+
+  L.map((n,i)=>`<div class="srow" data-i="${i}"><input value="${esc(n)}" aria-label="Название">${opts.exp?`<label class="ck"><input type="checkbox" data-a="exp" ${opts.exp.has(n)?"checked":""}>расход</label>`:""}<button class="x ok" data-a="ren" title="Сохранить название" aria-label="Сохранить">✓</button><button class="x" data-a="del" title="Удалить из списка" aria-label="Удалить">×</button></div>`).join("")};
+ box.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b||b.type==="checkbox")return;const L=get();
+  if(b.dataset.a==="add"){const v=box.querySelector(".sadd input").value.trim();if(!v)return;if(L.includes(v)){toast("Такой уже есть");return}opts.set([...L,v]);toast("Добавлен: "+v)}
+  else{const row=b.closest(".srow"),old=L[+row.dataset.i];
+   if(b.dataset.a==="del"){opts.set(L.filter(x=>x!==old));toast("Удалён из списка: "+old+". Старые записи остались")}
+   else{const v=row.querySelector("input").value.trim();if(!v||v===old)return;if(L.includes(v)){toast("Такое название уже есть");return}opts.rename(old,v);toast("Переименовано во всех записях")}}
+  draw();opts.after()});
+ box.addEventListener("change",e=>{const c=e.target;if(c.dataset.a!=="exp")return;const n=get()[+c.closest(".srow").dataset.i];c.checked?opts.exp.add(n):opts.exp.delete(n);opts.saveExp();opts.after()});
+ draw();return draw;
+}
+const TYPES={in:"Приход",ret:"Возврат",pay:"Оплата"};
+const KEY="oplata-demo-v1";
+const $=id=>document.getElementById(id);
+const SB_URL="https://fmpktiwswhgimzkargob.supabase.co",SB_KEY="sb_publishable_ZSAHvaUbBuiC9D2jvCJq3A_K42XZBcS";
+let KEYC="";
+const uuid=()=>{try{return crypto.randomUUID()}catch(e){return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==="x"?r:(r&3|8)).toString(16)})}};
+async function rpc(fn,args){const r=await fetch(SB_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(Object.assign({p_key:KEYC},args||{}))});
+ if(!r.ok){let m="";try{m=(await r.json()).message||""}catch(e){}throw new Error(m||("HTTP "+r.status))}const t=await r.text();return t?JSON.parse(t):null}
+const setStatus=(t,bad)=>{const el=$("status");el.textContent=t;el.classList.toggle("bad",!!bad)};
+const fail=(e,what)=>{setStatus("Нет связи",true);toast(what+": не сохранено. Проверьте интернет")};
+let setT;const saveSettings=()=>{clearTimeout(setT);setT=setTimeout(()=>rpc("op_save_settings",{p_sups1:SUPS,p_sups2:SUP2,p_exp:[...EXP]}).catch(e=>fail(e,"Справочник")),400)};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>(Math.round(n*100)/100).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2});
+const dmy=d=>d.slice(8,10)+"."+d.slice(5,7)+"."+d.slice(0,4);
+const iso=dt=>dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0");
+const today=iso(new Date());
+let E;
+E=[];const save=()=>{};
+let toastT;const toast=(msg,undo)=>{const t=$("toast");t.textContent=msg;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),2600)};
+
+/* форма */
+const F={t:"in",p:"Матросова",s:"ПФ",m:"нал"};
+const chips=(el,opts,key,lab)=>{$(el).innerHTML=opts.map(o=>`<button type="button" data-k="${esc(o)}" class="${F[key]===o?"on":""}">${esc(lab?lab(o):o)}</button>`).join("")};
+function drawForm(){
+ chips("f-type",Object.keys(TYPES),"t",k=>TYPES[k]);
+ const pts=POINTS.map(p=>p[0]).filter(p=>p!=="Запорожье"||F.t==="pay");
+ if(!pts.includes(F.p))F.p=pts[0];
+ chips("f-point",pts,"p",PLABEL);
+ const sups=SUPS.length?SUPS:["ПФ"];
+ if(!sups.includes(F.s))F.s=sups[0];
+ chips("f-sup",sups,"s");
+ chips("f-meth",["нал","безнал"],"m");
+ $("f-mwrap").hidden=F.t!=="pay";
+}
+[["f-type","t"],["f-point","p"],["f-sup","s"],["f-meth","m"]].forEach(([el,k])=>$(el).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;F[k]=b.dataset.k;drawForm()}));
+$("f-date").value=today;
+$("f-date").addEventListener("change",drawDay);
+$("f-save").addEventListener("click",()=>{
+ const v=parseFloat($("f-sum").value.replace(/\s/g,"").replace(",","."));
+ if(!(v>0)){$("f-sum").focus();toast("Введите сумму");return}
+ const d=$("f-date").value||today;
+ const rec={id:uuid(),d,p:F.p,s:F.s,t:F.t,m:F.t==="pay"?F.m:"",v:Math.round(v*100)/100};E.push(rec);
+ rpc("op_add_entry",{p_id:rec.id,p_d:rec.d,p_p:rec.p,p_s:rec.s,p_t:rec.t,p_m:rec.m,p_v:rec.v}).catch(e=>{E=E.filter(x=>x!==rec);drawAll();fail(e,"Запись")});$("f-sum").value="";toast("Сохранено: "+TYPES[F.t]+" "+fmt(v)+" грн");drawAll();
+});
+$("f-sum").addEventListener("keydown",e=>{if(e.key==="Enter")$("f-save").click()});
+
+const row=x=>`<div class="it"><span class="tag t-${x.t}">${TYPES[x.t]}</span><span>${esc(PLABEL(x.p))} · ${esc(x.s)}${x.m?" · "+esc(x.m):""}</span><span class="amt">${fmt(x.v)}</span><button class="x" data-ed="${esc(x.id)}" aria-label="Изменить">✎</button><button class="x" data-del="${esc(x.id)}" aria-label="Удалить">×</button></div>`;
+function drawDay(){
+ const d=$("f-date").value||today,list=E.filter(x=>x.d===d);
+ $("day-h").textContent="За "+dmy(d);
+ $("day-list").innerHTML=list.length?list.map(row).join(""):'<p class="note">Записей за этот день нет.</p>';
+}
+let lastDel=null;
+document.addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;const i=E.findIndex(x=>x.id===b.dataset.del);if(i<0)return;const del=E.splice(i,1)[0];drawAll();toast("Запись удалена");rpc("op_delete",{p_kind:"e",p_id:del.id}).catch(e=>{E.push(del);drawAll();fail(e,"Удаление")})});
+
+
+/* поиск и даты в журналах */
+const norm=t=>String(t).toLowerCase().replace(/ё/g,"е");
+const qMatch=(q,parts,nums)=>{if(!q)return true;const n=q.replace(/\s/g,"").replace(",",".");return q.split(/\s+/).every(w=>parts.some(p=>norm(p).includes(norm(w))))||(/^\d+([.]\d*)?$/.test(n)&&nums.some(v=>v&&String(v).startsWith(n)))};
+document.querySelectorAll("[data-dq]").forEach(box=>box.addEventListener("click",e=>{const b=e.target.closest("[data-dd]");if(!b)return;const p=box.dataset.dq,k=b.dataset.dd,n=new Date();let a="",z="";
+ if(k==="0")a=z=today;else if(k==="1"){const y=new Date(n);y.setDate(n.getDate()-1);a=z=iso(y)}else if(k==="7"){const y=new Date(n);y.setDate(n.getDate()-6);a=iso(y);z=today}else if(k==="m"){a=iso(new Date(n.getFullYear(),n.getMonth(),1));z=today}
+ if(k==="x")$(p+"-q").value="";$(p+"-from").value=a;$(p+"-to").value=z;p==="g"?drawLog():drawWLog()}));
+const inDates=(d,p)=>{const a=$(p+"-from").value,z=$(p+"-to").value;return (!a||d>=a)&&(!z||d<=z)};
+const limited=(p,days)=>{const any=$(p+"-from").value||$(p+"-to").value||$(p+"-q").value.trim();return any?days:days.slice(0,30)};
+/* журнал */
+$("g-p").innerHTML='<option value="">Все точки</option>'+POINTS.map(p=>`<option value="${esc(p[0])}">${esc(PLABEL(p[0]))}</option>`).join("");
+const fillG=()=>{$("g-s").innerHTML='<option value="">Все поставщики</option>'+SUPS.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("")};fillG();
+["g-p","g-s","g-from","g-to"].forEach(id=>$(id).addEventListener("change",drawLog));$("g-q").addEventListener("input",drawLog);
+function drawLog(){
+ const p=$("g-p").value,s=$("g-s").value,q=$("g-q").value.trim();
+ const L=E.filter(x=>(!p||x.p===p)&&(!s||x.s===s)&&inDates(x.d,"g")&&qMatch(q,[PLABEL(x.p),x.s,TYPES[x.t],x.m,dmy(x.d)],[x.v])).sort((a,b)=>b.d.localeCompare(a.d));
+ const all=[...new Set(L.map(x=>x.d))],days=limited("g",all);const T=agg(L);
+ $("g-info").textContent=L.length?`Найдено ${L.length} записей · приход ${fmt(T.pf+T.fa+T.ko)} · возврат ${fmt(T.ret)} · оплата ${fmt(T.pay)}`+(days.length<all.length?` · показаны последние ${days.length} дней из ${all.length}`:""):"";
+ $("log-list").innerHTML=days.length?days.map(d=>{const r=L.filter(x=>x.d===d);const net=r.reduce((a,x)=>a+(x.t==="in"?x.v:0),0);return `<div class="dhead"><span>${dmy(d)}</span><span>приход ${fmt(net)}</span></div>`+r.map(row).join("")}).join(""):'<p class="note">Ничего не найдено.</p>';
+}
+
+/* свод */
+function setPreset(k){const n=new Date();let a,b;
+ if(k==="week"){a=new Date(n);a.setDate(n.getDate()-((n.getDay()+6)%7));b=new Date(a);b.setDate(a.getDate()+6)}
+ else if(k==="prev"){a=new Date(n.getFullYear(),n.getMonth()-1,1);b=new Date(n.getFullYear(),n.getMonth(),0)}
+ else{a=new Date(n.getFullYear(),n.getMonth(),1);b=new Date(n.getFullYear(),n.getMonth()+1,0)}
+ $("s-from").value=iso(a);$("s-to").value=iso(b);drawSum()}
+document.querySelectorAll("[data-pr]").forEach(b=>b.addEventListener("click",()=>setPreset(b.dataset.pr)));
+["s-from","s-to"].forEach(id=>$(id).addEventListener("change",drawSum));
+const agg=L=>{const o={pf:0,fa:0,ret:0,ko:0,pay:0};for(const x of L){if(x.t==="in"){if(x.s==="ПФ")o.pf+=x.v;else if(x.s==="Файно")o.fa+=x.v;else o.ko+=x.v}else if(x.t==="ret")o.ret+=x.v;else o.pay+=x.v}o.net=o.pf+o.fa+o.ko-o.ret;return o};
+const inPeriod=()=>{const a=$("s-from").value,b=$("s-to").value;return E.filter(x=>(!a||x.d>=a)&&(!b||x.d<=b))};
+function drawSum(){
+ const L=inPeriod(),T=agg(L);
+ const tr=(n,o,c)=>`<tr class="${c||""}"><td>${esc(n)}</td><td>${fmt(o.pf)}</td><td>${fmt(o.fa)}</td><td>${fmt(o.ret)}</td><td>${fmt(o.ko)}</td><td>${fmt(o.net)}</td><td>${fmt(o.pay)}</td></tr>`;
+ let h="<tr><th>Точка</th><th>ПФ</th><th>Файно</th><th>Возврат</th><th>Кондитерка</th><th>Приход нетто</th><th>Оплата</th></tr>";
+ const per=[];
+ for(const r of ["Каменское","Запорожье"]){
+  const pts=POINTS.filter(p=>p[1]===r).map(p=>p[0]);
+  for(const p of pts){const o=agg(L.filter(x=>x.p===p));if(p!=="Запорожье")per.push([p,o.net]);h+=tr(PLABEL(p),o)}
+  h+=tr("Итого "+r,agg(L.filter(x=>REG[x.p]===r)),"reg");
+ }
+ h+=tr("ИТОГО",T,"tot");$("s-tab").innerHTML=h;
+ const k=[["Приход нетто",T.net],["ПФ",T.pf],["Файно − возврат",T.fa-T.ret],["Оплачено",T.pay]];
+ $("s-kpi").innerHTML=k.map(([n,v])=>`<div class="kpi"><span>${n}</span><div class="big">${fmt(v)}</div></div>`).join("");
+ const mx=Math.max(1,...per.map(p=>p[1]));
+ $("s-bars").innerHTML=per.map(([p,v])=>`<div class="brow"><span>${esc(p)}</span><div class="bar" style="width:${(v/mx*100).toFixed(1)}%"></div><span class="amt">${fmt(v)}</span></div>`).join("");
+}
+
+/* долги */
+$("d-to").value=today;
+const fillDF=()=>{const pv=$("d-fp").value,sv=$("d-fs").value;$("d-fp").innerHTML='<option value="">Все ТТ</option>'+["Матросова","Мира","Уральская","Юбилейный","Крытый","Чумаченко","Чайка"].map(p=>`<option>${p}</option>`).join("")+'<option value="Запорожье">Запорожье (все)</option>';$("d-fs").innerHTML='<option value="">Все поставщики</option>'+SUPS.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("");$("d-fp").value=pv;$("d-fs").value=sv};fillDF();
+["d-fp","d-fs"].forEach(id=>$(id).addEventListener("change",drawDebt));$("d-to").addEventListener("change",drawDebt);
+function drawDebt(){
+ const to=$("d-to").value||today,L=E.filter(x=>x.d<=to),B={};
+ for(const x of L){const key=REG[x.p]==="Запорожье"?"Запорожье":x.p;const k=key+"|"+x.s;const o=B[k]||(B[k]={b:key,s:x.s,in:0,ret:0,pay:0});o[x.t]+=x.v}
+ const rows=Object.values(B).sort((a,b)=>SUPS.indexOf(a.s)-SUPS.indexOf(b.s)||a.b.localeCompare(b.b));
+ const bySup={};let h="<tr><th>Точка / регион</th><th>Поставщик</th><th>Приход</th><th>Возврат</th><th>Оплата</th><th>Долг</th></tr>";
+ for(const o of rows){const d=o.in-o.ret-o.pay;bySup[o.s]=(bySup[o.s]||0)+d;h+=`<tr><td>${esc(o.b)}</td><td>${esc(o.s)}</td><td>${fmt(o.in)}</td><td>${fmt(o.ret)}</td><td>${fmt(o.pay)}</td><td class="${d>0?"neg":"pos"}">${fmt(d)}</td></tr>`}
+ const tot=Object.values(bySup).reduce((a,b)=>a+b,0);
+ h+=`<tr class="tot"><td>ИТОГО</td><td></td><td></td><td></td><td></td><td>${fmt(tot)}</td></tr>`;
+ $("d-tab").innerHTML=h;
+ /* FIFO: оплаты и возвраты гасят самые старые приходы */
+ const G={};for(const x of L.slice().sort((p,q)=>p.d.localeCompare(q.d))){const key=(REG[x.p]==="Запорожье"?"Запорожье":x.p)+"|"+x.s;(G[key]||(G[key]={ins:[],cr:0})); if(x.t==="in")G[key].ins.push({d:x.d,p:x.p,s:x.s,v:x.v,left:x.v});else G[key].cr+=x.v}
+ let U=[];for(const g of Object.values(G)){let c=g.cr;for(const i of g.ins){const k=Math.min(c,i.left);i.left-=k;c-=k;if(i.left>0.005)U.push(i)}}
+ const fp=$("d-fp").value,fs=$("d-fs").value;U=U.filter(i=>(!fp||i.p===fp||(fp==="Запорожье"&&REG[i.p]==="Запорожье"))&&(!fs||i.s===fs)).sort((p,q)=>p.d.localeCompare(q.d)||p.p.localeCompare(q.p));
+ const ut=U.reduce((q,i)=>q+i.left,0);
+ $("d-cnt").textContent=U.length?`${U.length} неоплаченных приходов на сумму ${fmt(ut)} грн`:"";
+ $("d-list").innerHTML="<tr><th>Дата</th><th>ТТ</th><th>Поставщик</th><th>Сумма прихода</th><th>Долг</th></tr>"+(U.length?U.map(i=>`<tr><td>${dmy(i.d)}</td><td>${esc(i.p)}</td><td>${esc(i.s)}</td><td>${fmt(i.v)}</td><td class="neg">${fmt(i.left)}${i.left<i.v-0.005?' <span class="com">частично</span>':""}</td></tr>`).join("")+`<tr class="tot"><td>ИТОГО</td><td></td><td></td><td></td><td>${fmt(ut)}</td></tr>`:'<tr><td colspan="5" class="note">Долгов нет.</td></tr>');
+ const cols=["Матросова","Мира","Уральская","Юбилейный","Запорожье"],sups=[...new Set([...SUPS,...rows.map(o=>o.s)])].filter(x=>rows.some(o=>o.s===x));
+ const dv=(sp,c)=>{const o=B[c+"|"+sp];return o?o.in-o.ret-o.pay:0};
+ $("d-mx").innerHTML=matrix(sups,cols,dv,"Поставщик \\ ТТ",c=>c==="Запорожье"?"Запорожье (3 ТТ)":c);
+ $("d-kpi").innerHTML=[...new Set([...SUPS,...Object.keys(bySup)])].map(s=>`<div class="kpi"><span>Долг ${s}</span><div class="big ${(bySup[s]||0)>0?"neg":"pos"}">${fmt(bySup[s]||0)}</div></div>`).join("");
+}
+$("reset").addEventListener("click",()=>boot());
+const drawSE1=supEditor($("v-sups"),()=>SUPS,{set:L=>{SUPS=L;saveSups();fillG();fillDF()},rename:(o,n)=>{SUPS=SUPS.map(x=>x===o?n:x);saveSups();fillG();fillDF();E.forEach(x=>{if(x.s===o)x.s=n});rpc("op_rename",{p_kind:"e",p_old:o,p_new:n}).catch(e=>fail(e,"Переименование"))},after:()=>drawAll()});
+
+/* вкладки */
+let MOD="v",VIEW="add";
+const HDR={v:["Оплата поставщикам","ПФ, Файно, Кондитерка · данные из «Оплата.xlsx»"],w:["Приход / Расход ТТ","Все поставщики и расходы 4 точек Каменского · «ПРИХОД РАСХОД.xlsx»"]};
+function show(){for(const m of ["v","w"])for(const v of ["add","log","sum","debt"])$(m+"-"+v).hidden=!(m===MOD&&v===VIEW);
+ for(const x of $("nav").children)x.classList.toggle("on",x.dataset.v===VIEW);for(const x of $("mod").children)x.classList.toggle("on",x.dataset.m===MOD);
+ $("h-title").textContent=HDR[MOD][0];$("h-sub").textContent=HDR[MOD][1];try{localStorage.setItem("oplata-view",MOD+VIEW)}catch(e){}}
+$("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;VIEW=b.dataset.v;show();scrollTo(0,0)});
+$("mod").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;MOD=b.dataset.m;show();scrollTo(0,0)});
+try{const sv=localStorage.getItem("oplata-view");if(sv&&/^[vw](add|log|sum|debt)$/.test(sv)){MOD=sv[0];VIEW=sv.slice(1)}}catch(e){}
+function drawAll(){drawForm();drawDay();drawLog();drawSum();drawDebt()}
+setPreset("month");show();
+
+/* выгрузка CSV */
+(async()=>{try{const dl=window.claude&&await claude.use("downloads");if(!dl)return;const b=$("csv");b.hidden=false;
+ b.addEventListener("click",async()=>{const L=inPeriod().sort((a,c)=>a.d.localeCompare(c.d));
+  const csv="﻿Дата;Точка;Поставщик;Операция;Способ;Сумма\n"+L.map(x=>[dmy(x.d),PLABEL(x.p),x.s,TYPES[x.t],x.m,String(x.v).replace(".",",")].join(";")).join("\n");
+  try{await dl.save({filename:`Оплата_${$("s-from").value}_${$("s-to").value}.csv`,data:csv})}catch(e){if(e&&e.code!=="declined")toast("Не удалось сохранить файл")}})}catch(e){}})();
+
+/* ===== Приход / Расход ТТ ===== */
+
+const TT=["Матросова","Мира","Уральская","Юбилейный"];
+const EXP=new Set(["З/п","Вода","Вода Кофе","Хоз.Нужды","Инкасация","Аренда","охрана","списание","уценка","Дооценка","Перемещение"]);
+const saveExp=()=>saveSettings();
+const KEY2="prihod-demo-v1";
+let W=[];const save2=()=>{};
+let SUP2=[];const saveSup2=()=>saveSettings();
+const supList=()=>SUP2;
+const num=id=>{const v=parseFloat(($(id).value||"").replace(/\s/g,"").replace(",","."));return v>0?Math.round(v*100)/100:0};
+const optsTT='<option value="">Все ТТ</option>'+TT.map(t=>`<option>${t}</option>`).join("");
+["wl-tt","ws-tt","wd-tt"].forEach(id=>$(id).innerHTML=optsTT);
+function fillSups(){const L=supList();$("w-sups").innerHTML=L.map(s=>`<option value="${esc(s)}">`).join("");const o='<option value="">Все</option>'+L.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");for(const id of ["wl-s","wd-s"]){const v=$(id).value;$(id).innerHTML=o;$(id).value=v}}
+let WT="Матросова";
+const drawTT=()=>{$("w-tt").innerHTML=TT.map(t=>`<button type="button" data-k="${t}" class="${t===WT?"on":""}">${t}</button>`).join("")};
+$("w-tt").addEventListener("click",e=>{const b=e.target.closest("button");if(b){WT=b.dataset.k;drawTT()}});
+$("w-date").value=today;$("w-date").addEventListener("change",drawWDay);
+$("w-save").addEventListener("click",()=>{
+ const s=$("w-sup").value.trim(),a=num("w-in"),r=num("w-ret"),o=num("w-pay"),g=num("w-debt");
+ if(!s){$("w-sup").focus();toast("Укажите поставщика или статью");return}
+ if(!(a||r||o||g)){$("w-in").focus();toast("Введите хотя бы одну сумму");return}
+ if(!SUP2.includes(s)){SUP2=[...SUP2,s].sort((a,b)=>a.localeCompare(b,"ru"));saveSup2();drawSE2&&drawSE2()}
+ const rec={id:uuid(),d:$("w-date").value||today,p:WT,s,a,r,o,g,c:$("w-com").value.trim()};W.push(rec);
+ rpc("op_add_journal",{p_id:rec.id,p_d:rec.d,p_p:rec.p,p_s:rec.s,p_a:a,p_r:r,p_o:o,p_g:g,p_c:rec.c}).catch(e=>{W=W.filter(x=>x!==rec);drawW();fail(e,"Запись")});
+ save2();["w-in","w-ret","w-pay","w-debt","w-com"].forEach(id=>$(id).value="");toast("Сохранено: "+s);fillSups();drawW();
+});
+const wrow=x=>`<div class="it"><span class="tag t-in">${esc(x.p)}</span><span>${esc(x.s)}${x.c?`<span class="com">${esc(x.c)}</span>`:""}</span><span class="amt">${x.a?"+"+fmt(x.a):""}${x.r?`<span class="com">возв ${fmt(x.r)}</span>`:""}${x.o?`<span class="com">опл ${fmt(x.o)}</span>`:""}${x.g?`<span class="com neg">долг ${fmt(x.g)}</span>`:""}</span><button class="x" data-wed="${esc(x.id)}" aria-label="Изменить">✎</button><button class="x" data-wdel="${esc(x.id)}" aria-label="Удалить">×</button></div>`;
+document.addEventListener("click",e=>{const b=e.target.closest("[data-wdel]");if(!b)return;const i=W.findIndex(x=>x.id===b.dataset.wdel);if(i<0)return;const del=W.splice(i,1)[0];drawW();rpc("op_delete",{p_kind:"j",p_id:del.id}).catch(e=>{W.push(del);drawW();fail(e,"Удаление")});toast("Запись удалена")});
+const sumW=L=>L.reduce((t,x)=>(t.a+=x.a,t.r+=x.r,t.o+=x.o,t.g+=x.g,t),{a:0,r:0,o:0,g:0});
+function drawWDay(){
+ const d=$("w-date").value||today,L=W.filter(x=>x.d===d);
+ $("w-day-h").textContent="Итоги дня по ТТ · "+dmy(d);
+ $("w-day-k").innerHTML=TT.map(t=>{const o=sumW(L.filter(x=>x.p===t));return `<div class="kpi tt"><span>${t}</span><div class="big">${fmt(o.a)}</div><div class="sm">возврат ${fmt(o.r)}</div><div class="sm">оплата ${fmt(o.o)}</div></div>`}).join("");
+ $("w-day-list").innerHTML=L.length?L.slice().reverse().map(wrow).join(""):'<p class="note">Записей за этот день нет.</p>';
+}
+["wl-tt","wl-s","wl-q","wl-from","wl-to"].forEach(id=>$(id).addEventListener("input",drawWLog));["wl-from","wl-to"].forEach(id=>$(id).addEventListener("change",drawWLog));
+function drawWLog(){
+ const t=$("wl-tt").value,s=$("wl-s").value,q=$("wl-q").value.trim();
+ const L=W.filter(x=>(!t||x.p===t)&&(!s||x.s===s)&&inDates(x.d,"wl")&&qMatch(q,[x.p,x.s,x.c,dmy(x.d)],[x.a,x.r,x.o,x.g])).sort((a,b)=>b.d.localeCompare(a.d));
+ const all=[...new Set(L.map(x=>x.d))],days=limited("wl",all);const T=sumW(L);
+ $("wl-info").textContent=L.length?`Найдено ${L.length} записей · приход ${fmt(T.a)} · возврат ${fmt(T.r)} · оплата ${fmt(T.o)}`+(T.g?` · долг ${fmt(T.g)}`:"")+(days.length<all.length?` · показаны последние ${days.length} дней из ${all.length}`:""):"";
+ $("wl-list").innerHTML=days.length?days.map(d=>{const r=L.filter(x=>x.d===d),o=sumW(r);return `<div class="dhead"><span>${dmy(d)}</span><span>приход ${fmt(o.a)} · оплата ${fmt(o.o)}</span></div>`+r.map(wrow).join("")}).join(""):'<p class="note">Ничего не найдено.</p>';
+}
+function wPreset(k){const n=new Date();let a,b;
+ if(k==="week"){a=new Date(n);a.setDate(n.getDate()-((n.getDay()+6)%7));b=new Date(a);b.setDate(a.getDate()+6)}
+ else if(k==="prev"){a=new Date(n.getFullYear(),n.getMonth()-1,1);b=new Date(n.getFullYear(),n.getMonth(),0)}
+ else{a=new Date(n.getFullYear(),n.getMonth(),1);b=new Date(n.getFullYear(),n.getMonth()+1,0)}
+ $("ws-from").value=iso(a);$("ws-to").value=iso(b);drawWSum()}
+document.querySelectorAll("[data-wpr]").forEach(b=>b.addEventListener("click",()=>wPreset(b.dataset.wpr)));
+["ws-from","ws-to","ws-tt"].forEach(id=>$(id).addEventListener("change",drawWSum));
+const wPeriod=()=>{const a=$("ws-from").value,b=$("ws-to").value,t=$("ws-tt").value;return W.filter(x=>(!a||x.d>=a)&&(!b||x.d<=b)&&(!t||x.p===t))};
+const HT="<tr><th>%</th><th>Приход</th><th>Возврат</th><th>Оплата</th><th>Приход − возв − опл</th></tr>";
+const wtr=(n,o,c)=>{const d=o.a-o.r-o.o;return `<tr class="${c||""}"><td>${esc(n)}</td><td>${fmt(o.a)}</td><td>${fmt(o.r)}</td><td>${fmt(o.o)}</td><td class="${d>0.005?"neg":""}">${fmt(d)}</td></tr>`};
+function groupTab(L,key){const g={};for(const x of L)(g[x[key]]||(g[x[key]]=[])).push(x);return Object.entries(g).map(([k,v])=>[k,sumW(v)]).sort((a,b)=>b[1].a+b[1].o-a[1].a-a[1].o)}
+function drawWSum(){
+ const L=wPeriod(),S=L.filter(x=>!EXP.has(x.s)),X=L.filter(x=>EXP.has(x.s)),T=sumW(S);
+ const pay=sumW(X);
+ $("ws-kpi").innerHTML=[["Приход товара",T.a],["Возвраты",T.r],["Оплачено поставщикам",T.o],["Расходы (з/п, вода, аренда…)",X.filter(x=>!["Инкасация","Перемещение","списание","уценка","Дооценка"].includes(x.s)).reduce((a,x)=>a+x.o,0)]].map(([n,v])=>`<div class="kpi"><span>${n}</span><div class="big">${fmt(v)}</div></div>`).join("");
+ $("ws-tt-tab").innerHTML=HT.replace("%","ТТ")+TT.map(t=>wtr(t,sumW(S.filter(x=>x.p===t)))).join("")+wtr("ИТОГО",T,"tot");
+ $("ws-sup").innerHTML=HT.replace("%","Поставщик")+groupTab(S,"s").map(([k,o])=>wtr(k,o)).join("")+wtr("ИТОГО",T,"tot");
+ $("ws-exp").innerHTML=HT.replace("%","Статья")+groupTab(X,"s").map(([k,o])=>wtr(k,o)).join("")+wtr("ИТОГО",pay,"tot");
+}
+["wd-from","wd-to","wd-tt","wd-s"].forEach(id=>$(id).addEventListener("change",drawWDebt));
+let WDM="g";
+$("wd-mode").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;WDM=b.dataset.k;for(const x of $("wd-mode").children)x.classList.toggle("on",x===b);drawWDebt()});
+function drawWDebt(){
+ const a=$("wd-from").value,b=$("wd-to").value,t=$("wd-tt").value;
+ const P=W.filter(x=>(!a||x.d>=a)&&(!b||x.d<=b)&&(!t||x.p===t)&&(WDM==="g"?x.g:!EXP.has(x.s)));
+ const val=x=>WDM==="g"?x.g:x.a-x.r-x.o,cols=t?[t]:TT,M={};
+ for(const x of P){const k=x.s+"|"+x.p;M[k]=(M[k]||0)+val(x)}
+ const sups=[...new Set(P.map(x=>x.s))].filter(sp=>cols.some(c=>Math.abs(M[sp+"|"+c]||0)>0.005)).sort((p,q)=>cols.reduce((s,c)=>s+(M[q+"|"+c]||0),0)-cols.reduce((s,c)=>s+(M[p+"|"+c]||0),0));
+ $("wd-mx-h").textContent=WDM==="g"?"Отмеченный долг: поставщик × ТТ":"Приход − возврат − оплата: поставщик × ТТ";
+ $("wd-mx").innerHTML=sups.length?matrix(sups,cols,(sp,c)=>M[sp+"|"+c]||0,"Поставщик \\ ТТ"):'<tr><td class="note">Нет данных за период.</td></tr>';
+
+ const fs=$("wd-s").value;const L=W.filter(x=>x.g&&(!a||x.d>=a)&&(!b||x.d<=b)&&(!t||x.p===t)&&(!fs||x.s===fs)).sort((p,q)=>p.d.localeCompare(q.d));
+ const tot=L.reduce((s,x)=>s+x.g,0),bs={};for(const x of L)bs[x.s]=(bs[x.s]||0)+x.g;
+ $("wd-kpi").innerHTML=`<div class="kpi"><span>Общий долг</span><div class="big neg">${fmt(tot)}</div></div>`+Object.entries(bs).sort((p,q)=>q[1]-p[1]).slice(0,3).map(([k,v])=>`<div class="kpi"><span>${esc(k)}</span><div class="big">${fmt(v)}</div></div>`).join("");
+ if(WDM==="b"){const tt=cols.map(c=>[c,sups.reduce((q,sp)=>q+(M[sp+"|"+c]||0),0)]);$("wd-kpi").innerHTML=`<div class="kpi"><span>Остаток всего</span><div class="big neg">${fmt(tt.reduce((q,x)=>q+x[1],0))}</div></div>`+tt.map(([c,v])=>`<div class="kpi"><span>${esc(c)}</span><div class="big">${fmt(v)}</div></div>`).join("")}
+ else $("wd-kpi").innerHTML=`<div class="kpi"><span>Общий долг</span><div class="big neg">${fmt(tot)}</div></div>`+cols.map(c=>`<div class="kpi"><span>${esc(c)}</span><div class="big">${fmt(L.filter(x=>x.p===c).reduce((q,x)=>q+x.g,0))}</div></div>`).join("");
+ $("wd-tab").innerHTML="<tr><th>№</th><th>Дата</th><th>ТТ</th><th>Поставщик</th><th>Сумма</th></tr>"+(L.length?L.map((x,i)=>`<tr><td>${i+1}</td><td>${dmy(x.d)}</td><td>${esc(x.p)}</td><td>${esc(x.s)}${x.c?`<span class="com">${esc(x.c)}</span>`:""}</td><td class="neg">${fmt(x.g)}</td></tr>`).join("")+`<tr class="tot"><td>ИТОГО</td><td></td><td></td><td></td><td>${fmt(tot)}</td></tr>`:'<tr><td colspan="5" class="note">Долгов за период нет.</td></tr>');
+}
+$("w-reset").addEventListener("click",()=>boot());
+const drawSE2=supEditor($("w-sups-ed"),()=>SUP2,{exp:EXP,saveExp,set:L=>{SUP2=L;saveSup2();fillSups()},rename:(o,n)=>{SUP2=SUP2.map(x=>x===o?n:x).sort((a,b)=>a.localeCompare(b,"ru"));saveSup2();if(EXP.has(o)){EXP.delete(o);EXP.add(n);saveExp()}W.forEach(x=>{if(x.s===o)x.s=n});rpc("op_rename",{p_kind:"j",p_old:o,p_new:n}).catch(e=>fail(e,"Переименование"));fillSups()},after:()=>drawW()});
+function drawW(){drawTT();drawWDay();drawWLog();drawWSum();drawWDebt()}
+$("wd-from").value="";$("wd-to").value="";
+fillSups();wPreset("month");
+
+/* ===== редактирование записей ===== */
+let EDIT=null;
+const opt=(L,v,lab)=>L.map(o=>`<option value="${esc(o)}" ${o===v?"selected":""}>${esc(lab?lab(o):o)}</option>`).join("");
+const fnum=v=>v?String(v).replace(".",","):"";
+function openEdit(kind,x){EDIT={kind,x};let f;
+ if(kind==="e"){f=`<div class="grid2"><div><label class="l" for="e-d">Дата</label><input type="date" id="e-d" value="${x.d}"></div><div><label class="l" for="e-t">Операция</label><select id="e-t">${opt(Object.keys(TYPES),x.t,k=>TYPES[k])}</select></div></div>
+  <div class="grid2"><div><label class="l" for="e-p">Точка</label><select id="e-p">${opt(POINTS.map(p=>p[0]),x.p,PLABEL)}</select></div><div><label class="l" for="e-s">Поставщик</label><select id="e-s">${opt([...new Set([...SUPS,x.s])],x.s)}</select></div></div>
+  <div class="grid2"><div><label class="l" for="e-m">Способ оплаты</label><select id="e-m">${opt(["","нал","безнал"],x.m,o=>o||"—")}</select></div><div><label class="l" for="e-v">Сумма</label><input id="e-v" inputmode="decimal" value="${fnum(x.v)}"></div></div>`}
+ else{f=`<div class="grid2"><div><label class="l" for="e-d">Дата</label><input type="date" id="e-d" value="${x.d}"></div><div><label class="l" for="e-p">ТТ</label><select id="e-p">${opt(TT,x.p)}</select></div></div>
+  <label class="l" for="e-s">Поставщик / статья</label><input id="e-s" list="w-sups" value="${esc(x.s)}">
+  <div class="grid2"><div><label class="l" for="e-a">Приход</label><input id="e-a" inputmode="decimal" value="${fnum(x.a)}"></div><div><label class="l" for="e-r">Возврат</label><input id="e-r" inputmode="decimal" value="${fnum(x.r)}"></div></div>
+  <div class="grid2"><div><label class="l" for="e-o">Оплата</label><input id="e-o" inputmode="decimal" value="${fnum(x.o)}"></div><div><label class="l" for="e-g">Долг</label><input id="e-g" inputmode="decimal" value="${fnum(x.g)}"></div></div>
+  <label class="l" for="e-c">Комментарий</label><input id="e-c" value="${esc(x.c||"")}">`}
+ $("e-body").innerHTML=f;$("e-err").textContent="";$("edit").hidden=false;$("e-d").focus()}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-ed],[data-wed]");if(!b)return;
+ if(b.dataset.ed){const x=E.find(y=>y.id===b.dataset.ed);if(x)openEdit("e",x)}else{const x=W.find(y=>y.id===b.dataset.wed);if(x)openEdit("j",x)}});
+const closeEdit=()=>{$("edit").hidden=true;EDIT=null};
+$("e-cancel").addEventListener("click",closeEdit);
+$("edit").addEventListener("click",e=>{if(e.target.id==="edit")closeEdit()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&EDIT)closeEdit()});
+$("e-save").addEventListener("click",()=>{if(!EDIT)return;const {kind,x}=EDIT,old=Object.assign({},x);const d=$("e-d").value;
+ if(!d){$("e-err").textContent="Укажите дату";return}
+ if(kind==="e"){const v=num("e-v"),t=$("e-t").value;if(!v){$("e-err").textContent="Введите сумму";return}
+  Object.assign(x,{d,t,p:$("e-p").value,s:$("e-s").value,m:t==="pay"?($("e-m").value||"нал"):"",v});
+  if(x.t!=="pay"&&x.p==="Запорожье")x.p="Крытый";
+  closeEdit();drawAll();toast("Запись изменена");
+  rpc("op_update_entry",{p_id:x.id,p_d:x.d,p_p:x.p,p_s:x.s,p_t:x.t,p_m:x.m,p_v:x.v}).catch(e=>{Object.assign(x,old);drawAll();fail(e,"Изменение")})}
+ else{const s=$("e-s").value.trim(),a=num("e-a"),r=num("e-r"),o=num("e-o"),g=num("e-g");
+  if(!s){$("e-err").textContent="Укажите поставщика";return}if(!(a||r||o||g)){$("e-err").textContent="Нужна хотя бы одна сумма";return}
+  Object.assign(x,{d,p:$("e-p").value,s,a,r,o,g,c:$("e-c").value.trim()});
+  if(!SUP2.includes(s)){SUP2=[...SUP2,s].sort((p,q)=>p.localeCompare(q,"ru"));saveSup2();fillSups();drawSE2()}
+  closeEdit();drawW();toast("Запись изменена");
+  rpc("op_update_journal",{p_id:x.id,p_d:x.d,p_p:x.p,p_s:x.s,p_a:a,p_r:r,p_o:o,p_g:g,p_c:x.c}).catch(e=>{Object.assign(x,old);drawW();fail(e,"Изменение")})}
+});
+
+/* ===== загрузка из базы ===== */
+let booting=false,loadedAt=0;
+async function boot(){if(booting||!KEYC)return;booting=true;setStatus("Загрузка…");
+ try{let d=await rpc("op_load");
+  E=d.e.map(r=>({id:r[0],d:r[1],p:r[2],s:r[3],t:r[4],m:r[5],v:+r[6]}));
+  W=d.j.map(r=>({id:r[0],d:r[1],p:r[2],s:r[3],a:+r[4],r:+r[5],o:+r[6],g:+r[7],c:r[8]||""}));
+  const st=d.set||{};if(Array.isArray(st.sups1)&&st.sups1.length)SUPS=st.sups1;
+  SUP2=Array.isArray(st.sups2)&&st.sups2.length?st.sups2:[...new Set(W.map(x=>x.s))].sort((a,b)=>a.localeCompare(b,"ru"));
+  if(Array.isArray(st.exp)){EXP.clear();st.exp.forEach(x=>EXP.add(x))}
+  try{localStorage.setItem("oplata-key",KEYC)}catch(e){}
+  $("login").hidden=true;fillG();fillDF();fillSups();drawSE1();drawSE2();drawAll();drawW();
+  loadedAt=Date.now();setStatus("Онлайн · "+new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}));$("ver").textContent="версия "+APP_VER;
+ }catch(e){if(/key/i.test(e.message)){KEYC="";try{localStorage.removeItem("oplata-key")}catch(x){}$("login").hidden=false;$("l-err").textContent="Неверный код доступа"}else{setStatus("Нет связи",true);toast("Не удалось загрузить данные")}}
+ booting=false}
+$("l-go").addEventListener("click",()=>{const k=$("l-key").value.trim();if(k.length<20){$("l-err").textContent="Код слишком короткий";return}KEYC=k;$("l-err").textContent="";boot()});
+$("l-key").addEventListener("keydown",e=>{if(e.key==="Enter")$("l-go").click()});
+$("logout").addEventListener("click",()=>{try{localStorage.removeItem("oplata-key")}catch(e){}location.reload()});
+const APP_VER="2026-11-28.4";
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&KEYC&&Date.now()-loadedAt>15000)boot()});
+setInterval(()=>{if(!document.hidden&&KEYC&&!EDIT&&Date.now()-loadedAt>25000)boot()},30000);
+$("refresh").addEventListener("click",()=>{if(KEYC)boot()});
+{const m=location.hash.match(/k=([\w-]{20,128})/);if(m){KEYC=m[1];history.replaceState(null,"",location.pathname+location.search)}else{try{KEYC=localStorage.getItem("oplata-key")||""}catch(e){}}
+ if(KEYC)boot();else $("login").hidden=false}
+(async()=>{try{const dl=window.claude&&await claude.use("downloads");if(!dl)return;const b=$("wcsv");b.hidden=false;
+ b.addEventListener("click",async()=>{const L=wPeriod().sort((a,c)=>a.d.localeCompare(c.d));const f=v=>v?String(v).replace(".",","):"";
+  const csv="﻿Дата;ТТ;Поставщик;Приход;Возврат;Оплата;Долг;Комментарий\n"+L.map(x=>[dmy(x.d),x.p,x.s,f(x.a),f(x.r),f(x.o),f(x.g),(x.c||"").replace(/;/g,",")].join(";")).join("\n");
+  try{await dl.save({filename:`Приход_расход_${$("ws-from").value}_${$("ws-to").value}.csv`,data:csv})}catch(e){if(e&&e.code!=="declined")toast("Не удалось сохранить файл")}})}catch(e){}})();
+}
+</script></body></html>
