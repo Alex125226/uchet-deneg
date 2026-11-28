@@ -82,13 +82,13 @@ table.mx td.zero{color:var(--mut)}table.mx td.tt-tot{font-weight:700}table.mx th
 #edit{position:fixed;inset:0;background:#0b1f44cc;display:grid;place-items:center;z-index:15;padding:16px;overflow:auto}#edit[hidden]{display:none}
 .ebox{width:min(520px,100%)}.ebox h2{margin:0 0 4px}.erow{display:flex;gap:10px;justify-content:flex-end;align-items:center}.erow .btn{width:auto;margin:0;padding:12px 22px}
 .list .x{width:34px;padding:0}
-.hr{display:flex;gap:8px;align-items:center}.rbtn{background:#ffffff1f;color:#fff;border:0;border-radius:10px;width:44px;height:40px;font-size:20px;cursor:pointer}
+.hr{display:flex;gap:8px;align-items:center}.rbtn:disabled{opacity:.35;cursor:default}.rbtn{background:#ffffff1f;color:#fff;border:0;border-radius:10px;width:44px;height:40px;font-size:20px;cursor:pointer}
 .pbtn{padding:6px 12px;min-height:36px;font-size:14px}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(min-width:900px){nav{position:sticky;top:0;bottom:auto;max-width:1100px;margin:auto;border:0;border-bottom:1px solid var(--line);grid-template-columns:repeat(4,max-content)}nav button{padding:12px 20px;min-height:48px}nav button b{display:inline;margin-right:6px}body{padding-bottom:20px}.toast{bottom:30px}}
 @media(max-width:600px){table{font-size:13px}.brow{grid-template-columns:84px minmax(0,1fr) 84px}}
 </style></head><body>
-<header><div class="row"><div><h1 id="h-title">Оплата поставщикам</h1><small id="h-sub">ПФ, Файно, Кондитерка · данные из «Оплата.xlsx»</small></div><span class="hr"><button class="rbtn" id="refresh" aria-label="Обновить данные" title="Обновить данные">↻</button><span class="demo" id="status">Загрузка…</span></span></div>
+<header><div class="row"><div><h1 id="h-title">Оплата поставщикам</h1><small id="h-sub">ПФ, Файно, Кондитерка · данные из «Оплата.xlsx»</small></div><span class="hr"><button class="rbtn" id="undo" aria-label="Отменить последнее действие">↶</button><button class="rbtn" id="refresh" aria-label="Обновить данные" title="Обновить данные">↻</button><span class="demo" id="status">Загрузка…</span></span></div>
 <div class="row"><div class="seg" id="mod"><button data-m="v" class="on">Оплата ПФ / Файно</button><button data-m="w">Приход / Расход ТТ</button></div></div></header>
 <nav id="nav"><button data-v="add" class="on"><b>+</b>Внести</button><button data-v="log"><b>≡</b>Журнал</button><button data-v="sum"><b>Σ</b>Свод</button><button data-v="debt"><b>₴</b>Долги</button></nav>
 <main>
@@ -218,6 +218,19 @@ async function rpc(fn,args){const r=await fetch(SB_URL+"/rest/v1/rpc/"+fn,{metho
 const setStatus=(t,bad)=>{const el=$("status");el.textContent=t;el.classList.toggle("bad",!!bad)};
 const fail=(e,what)=>{setStatus("Нет связи",true);toast(what+": не сохранено. Проверьте интернет")};
 let setT;const saveSettings=()=>{clearTimeout(setT);setT=setTimeout(()=>rpc("op_save_settings",{p_sups1:SUPS,p_sups2:SUP2,p_exp:[...EXP]}).catch(e=>fail(e,"Справочник")),400)};
+
+/* отмена последнего действия */
+const RQ={addE:x=>rpc("op_add_entry",{p_id:x.id,p_d:x.d,p_p:x.p,p_s:x.s,p_t:x.t,p_m:x.m,p_v:x.v}),
+ updE:x=>rpc("op_update_entry",{p_id:x.id,p_d:x.d,p_p:x.p,p_s:x.s,p_t:x.t,p_m:x.m,p_v:x.v}),
+ addJ:x=>rpc("op_add_journal",{p_id:x.id,p_d:x.d,p_p:x.p,p_s:x.s,p_a:x.a,p_r:x.r,p_o:x.o,p_g:x.g,p_c:x.c}),
+ updJ:x=>rpc("op_update_journal",{p_id:x.id,p_d:x.d,p_p:x.p,p_s:x.s,p_a:x.a,p_r:x.r,p_o:x.o,p_g:x.g,p_c:x.c}),
+ del:(k,id)=>rpc("op_delete",{p_kind:k,p_id:id})};
+const UNDO=[];let undoBusy=false;
+const updUndo=()=>{const u=UNDO[UNDO.length-1],b=$("undo");b.disabled=!u;b.title=u?"Отменить: "+u.label:"Нечего отменять"};
+const pushUndo=(label,fn)=>{UNDO.push({label,fn});if(UNDO.length>30)UNDO.shift();updUndo()};
+async function doUndo(){if(undoBusy||!UNDO.length)return;undoBusy=true;const u=UNDO.pop();updUndo();
+ try{await u.fn();toast("Отменено: "+u.label)}catch(e){fail(e,"Отмена")}
+ undoBusy=false;loadedAt=0;boot()}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>(Math.round(n*100)/100).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2});
 const dmy=d=>d.slice(8,10)+"."+d.slice(5,7)+"."+d.slice(0,4);
@@ -248,7 +261,7 @@ $("f-save").addEventListener("click",()=>{
  const v=parseFloat($("f-sum").value.replace(/\s/g,"").replace(",","."));
  if(!(v>0)){$("f-sum").focus();toast("Введите сумму");return}
  const d=$("f-date").value||today;
- const rec={id:uuid(),d,p:F.p,s:F.s,t:F.t,m:F.t==="pay"?F.m:"",v:Math.round(v*100)/100};E.push(rec);
+ const rec={id:uuid(),d,p:F.p,s:F.s,t:F.t,m:F.t==="pay"?F.m:"",v:Math.round(v*100)/100};E.push(rec);pushUndo("добавление «"+TYPES[rec.t]+" "+fmt(rec.v)+"»",()=>RQ.del("e",rec.id));
  rpc("op_add_entry",{p_id:rec.id,p_d:rec.d,p_p:rec.p,p_s:rec.s,p_t:rec.t,p_m:rec.m,p_v:rec.v}).catch(e=>{E=E.filter(x=>x!==rec);drawAll();fail(e,"Запись")});$("f-sum").value="";toast("Сохранено: "+TYPES[F.t]+" "+fmt(v)+" грн");drawAll();
 });
 $("f-sum").addEventListener("keydown",e=>{if(e.key==="Enter")$("f-save").click()});
@@ -260,7 +273,7 @@ function drawDay(){
  $("day-list").innerHTML=list.length?list.map(row).join(""):'<p class="note">Записей за этот день нет.</p>';
 }
 let lastDel=null;
-document.addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;const i=E.findIndex(x=>x.id===b.dataset.del);if(i<0)return;const del=E.splice(i,1)[0];drawAll();toast("Запись удалена");rpc("op_delete",{p_kind:"e",p_id:del.id}).catch(e=>{E.push(del);drawAll();fail(e,"Удаление")})});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;const i=E.findIndex(x=>x.id===b.dataset.del);if(i<0)return;const del=E.splice(i,1)[0];pushUndo("удаление записи",()=>RQ.addE(del));drawAll();toast("Запись удалена");rpc("op_delete",{p_kind:"e",p_id:del.id}).catch(e=>{E.push(del);drawAll();fail(e,"Удаление")})});
 
 
 /* поиск и даты в журналах */
@@ -406,12 +419,12 @@ $("w-save").addEventListener("click",()=>{
  const exempt=EXP.has(s)||/^(пф|файно|кондитерка)/i.test(s)||/бонус/i.test($("w-com").value);
  if(a>0&&!o&&!g&&!exempt&&!NOPAY_OK){NOPAY_OK=true;$("w-nopay").hidden=false;$("w-save").textContent="Сохранить без долга";$("w-dbt").focus();return}
  if(!SUP2.includes(s)){SUP2=[...SUP2,s].sort((a,b)=>a.localeCompare(b,"ru"));saveSup2();drawSE2&&drawSE2()}
- const rec={id:uuid(),d:$("w-date").value||today,p:WT,s,a,r,o,g,c:$("w-com").value.trim()};W.push(rec);
+ const rec={id:uuid(),d:$("w-date").value||today,p:WT,s,a,r,o,g,c:$("w-com").value.trim()};W.push(rec);pushUndo("добавление «"+s+"»",()=>RQ.del("j",rec.id));
  rpc("op_add_journal",{p_id:rec.id,p_d:rec.d,p_p:rec.p,p_s:rec.s,p_a:a,p_r:r,p_o:o,p_g:g,p_c:rec.c}).catch(e=>{W=W.filter(x=>x!==rec);drawW();fail(e,"Запись")});
  resetNoPay();save2();["w-in","w-ret","w-pay","w-dbt","w-com"].forEach(id=>$(id).value="");toast("Сохранено: "+s);fillSups();drawW();
 });
 const wrow=x=>`<div class="it"><span class="tag t-in">${esc(x.p)}</span><span>${esc(x.s)}${x.c?`<span class="com">${esc(x.c)}</span>`:""}</span><span class="amt">${x.a?"+"+fmt(x.a):""}${x.r?`<span class="com">возв ${fmt(x.r)}</span>`:""}${x.o?`<span class="com">опл ${fmt(x.o)}</span>`:""}${x.g?`<span class="com neg">долг ${fmt(x.g)}</span>`:""}</span><button class="x" data-wed="${esc(x.id)}" aria-label="Изменить">✎</button><button class="x" data-wdel="${esc(x.id)}" aria-label="Удалить">×</button></div>`;
-document.addEventListener("click",e=>{const b=e.target.closest("[data-wdel]");if(!b)return;const i=W.findIndex(x=>x.id===b.dataset.wdel);if(i<0)return;const del=W.splice(i,1)[0];drawW();rpc("op_delete",{p_kind:"j",p_id:del.id}).catch(e=>{W.push(del);drawW();fail(e,"Удаление")});toast("Запись удалена")});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-wdel]");if(!b)return;const i=W.findIndex(x=>x.id===b.dataset.wdel);if(i<0)return;const del=W.splice(i,1)[0];pushUndo("удаление записи",()=>RQ.addJ(del));drawW();rpc("op_delete",{p_kind:"j",p_id:del.id}).catch(e=>{W.push(del);drawW();fail(e,"Удаление")});toast("Запись удалена")});
 const sumW=L=>L.reduce((t,x)=>(t.a+=x.a,t.r+=x.r,t.o+=x.o,t.g+=x.g,t),{a:0,r:0,o:0,g:0});
 function drawWDay(){
  const d=$("w-date").value||today,L=W.filter(x=>x.d===d);
@@ -499,6 +512,7 @@ $("e-save").addEventListener("click",()=>{if(!EDIT)return;const {kind,x}=EDIT,ol
  if(kind==="g"){const v=num("e-v");if(!v){$("e-err").textContent="Введите сумму";return}if(v>x.g+0.005){$("e-err").textContent="Сумма больше долга ("+fmt(x.g)+")";return}
   const pay={id:uuid(),d,p:x.p,s:x.s,a:0,r:0,o:v,g:0,c:"оплата долга от "+dmy(x.d)};W.push(pay);x.g=Math.round((x.g-v)*100)/100;
   const empty=!(x.a||x.r||x.o||x.g);if(empty)W=W.filter(y=>y!==x);
+  pushUndo("оплату долга "+fmt(v),async()=>{await RQ.del("j",pay.id);empty?await RQ.addJ(old):await RQ.updJ(old)});
   closeEdit();drawW();toast(x.g>0?"Оплачено "+fmt(v)+", остаток долга "+fmt(x.g):"Долг закрыт");
   (async()=>{try{await rpc("op_add_journal",{p_id:pay.id,p_d:pay.d,p_p:pay.p,p_s:pay.s,p_a:0,p_r:0,p_o:v,p_g:0,p_c:pay.c});
    if(empty)await rpc("op_delete",{p_kind:"j",p_id:x.id});else await rpc("op_update_journal",{p_id:x.id,p_d:x.d,p_p:x.p,p_s:x.s,p_a:x.a,p_r:x.r,p_o:x.o,p_g:x.g,p_c:x.c})}
@@ -506,13 +520,13 @@ $("e-save").addEventListener("click",()=>{if(!EDIT)return;const {kind,x}=EDIT,ol
  if(kind==="e"){const v=num("e-v"),t=$("e-t").value;if(!v){$("e-err").textContent="Введите сумму";return}
   Object.assign(x,{d,t,p:$("e-p").value,s:$("e-s").value,m:t==="pay"?($("e-m").value||"нал"):"",v});
   if(x.t==="pay")x.p="Все";else if(x.p==="Все"||x.p==="Запорожье")x.p="Матросова";
-  closeEdit();drawAll();toast("Запись изменена");
+  pushUndo("изменение записи",()=>RQ.updE(old));closeEdit();drawAll();toast("Запись изменена");
   rpc("op_update_entry",{p_id:x.id,p_d:x.d,p_p:x.p,p_s:x.s,p_t:x.t,p_m:x.m,p_v:x.v}).catch(e=>{Object.assign(x,old);drawAll();fail(e,"Изменение")})}
  else{const s=$("e-s").value.trim(),a=num("e-a"),r=num("e-r"),o=num("e-o"),g=num("e-g");
   if(!s){$("e-err").textContent="Укажите поставщика";return}if(!(a||r||o||g)){$("e-err").textContent="Нужна хотя бы одна сумма";return}
   Object.assign(x,{d,p:$("e-p").value,s,a,r,o,g,c:$("e-c").value.trim()});
   if(!SUP2.includes(s)){SUP2=[...SUP2,s].sort((p,q)=>p.localeCompare(q,"ru"));saveSup2();fillSups();drawSE2()}
-  closeEdit();drawW();toast("Запись изменена");
+  pushUndo("изменение записи",()=>RQ.updJ(old));closeEdit();drawW();toast("Запись изменена");
   rpc("op_update_journal",{p_id:x.id,p_d:x.d,p_p:x.p,p_s:x.s,p_a:a,p_r:r,p_o:o,p_g:g,p_c:x.c}).catch(e=>{Object.assign(x,old);drawW();fail(e,"Изменение")})}
 });
 
@@ -534,10 +548,11 @@ async function boot(){if(booting||!KEYC)return;booting=true;setStatus("Загр�
 $("l-go").addEventListener("click",()=>{const k=$("l-key").value.trim();if(k.length<20){$("l-err").textContent="Код слишком короткий";return}KEYC=k;$("l-err").textContent="";boot()});
 $("l-key").addEventListener("keydown",e=>{if(e.key==="Enter")$("l-go").click()});
 $("logout").addEventListener("click",()=>{try{localStorage.removeItem("oplata-key")}catch(e){}location.reload()});
-const APP_VER="2026-11-28.11";
+const APP_VER="2026-11-28.12";
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&KEYC&&Date.now()-loadedAt>15000)boot()});
 setInterval(()=>{if(!document.hidden&&KEYC&&!EDIT&&Date.now()-loadedAt>25000)boot()},30000);
 $("refresh").addEventListener("click",()=>{if(KEYC)boot()});
+$("undo").addEventListener("click",doUndo);updUndo();
 {const m=location.hash.match(/k=([\w-]{20,128})/);if(m){KEYC=m[1];history.replaceState(null,"",location.pathname+location.search)}else{try{KEYC=localStorage.getItem("oplata-key")||""}catch(e){}}
  if(KEYC)boot();else $("login").hidden=false}
 (async()=>{try{const dl=window.claude&&await claude.use("downloads");if(!dl)return;const b=$("wcsv");b.hidden=false;
