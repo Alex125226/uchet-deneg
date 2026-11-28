@@ -382,7 +382,7 @@ function show(){for(const m of ["v","w"])for(const v of ["add","log","sum","debt
 $("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;VIEW=b.dataset.v;show();scrollTo(0,0)});
 $("mod").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;MOD=b.dataset.m;show();scrollTo(0,0)});
 try{const sv=localStorage.getItem("oplata-view");if(sv&&/^[vw](add|log|sum|debt)$/.test(sv)){MOD=sv[0];VIEW=sv.slice(1)}}catch(e){}
-function drawAll(){drawForm();drawDay();drawLog();drawSum();drawDebt()}
+function drawAll(){drawForm();drawDay();drawLog();drawSum();drawDebt();if(W.length||E.length)drawWDebt()}
 setPreset("month");show();
 
 /* выгрузка CSV */
@@ -403,7 +403,7 @@ const supList=()=>SUP2;
 const num=id=>{const v=parseFloat(($(id).value||"").replace(/\s/g,"").replace(",","."));return v>0?Math.round(v*100)/100:0};
 const optsTT='<option value="">Все ТТ</option>'+TT.map(t=>`<option>${t}</option>`).join("");
 ["wl-tt","ws-tt","wd-tt"].forEach(id=>$(id).innerHTML=optsTT);
-function fillSups(){const L=supList();$("w-sups").innerHTML=L.map(s=>`<option value="${esc(s)}">`).join("");const o='<option value="">Все</option>'+L.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");for(const id of ["wl-s","wd-s"]){const v=$(id).value;$(id).innerHTML=o;$(id).value=v}}
+function fillSups(){const L=supList();$("w-sups").innerHTML=L.map(s=>`<option value="${esc(s)}">`).join("");const o='<option value="">Все</option>'+[...new Set([...L,"Файно","Кондитерка"])].map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");for(const id of ["wl-s","wd-s"]){const v=$(id).value;$(id).innerHTML=o;$(id).value=v}}
 let WT="Матросова";
 const drawTT=()=>{$("w-tt").innerHTML=TT.map(t=>`<button type="button" data-k="${t}" class="${t===WT?"on":""}">${t}</button>`).join("")};
 $("w-tt").addEventListener("click",e=>{const b=e.target.closest("button");if(b){WT=b.dataset.k;drawTT()}});
@@ -467,21 +467,30 @@ function drawWSum(){
 ["wd-from","wd-to","wd-tt","wd-s"].forEach(id=>$(id).addEventListener("change",drawWDebt));
 let WDM="g";
 $("wd-mode").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;WDM=b.dataset.k;for(const x of $("wd-mode").children)x.classList.toggle("on",x===b);drawWDebt()});
+/* неоплаченные приходы Файно/Кондитерки из раздела «Оплата ПФ / Файно» (FIFO от начального остатка) */
+function m1Unpaid(sps){const U=[];for(const sp of sps){const b=baseOf(sp),L=E.filter(x=>x.s===sp&&x.d>=b.from).sort((p,q)=>p.d.localeCompare(q.d));
+ const ins=[];if(b.amount>0)ins.push({d:dayBefore(b.from),p:"Начальный долг",s:sp,v:b.amount,left:b.amount,open:1});
+ let c=0;for(const x of L){if(x.t==="in")ins.push({d:x.d,p:x.p,s:sp,v:x.v,left:x.v});else c+=x.v}
+ for(const i of ins){const k=Math.min(c,i.left);i.left=Math.round((i.left-k)*100)/100;c-=k;if(i.left>0.005)U.push(i)}}return U}
+let EXTRA=[];
 function drawWDebt(){
  const a=$("wd-from").value,b=$("wd-to").value,t=$("wd-tt").value;
  const P=W.filter(x=>(!a||x.d>=a)&&(!b||x.d<=b)&&(!t||x.p===t)&&(WDM==="g"?x.g:!EXP.has(x.s)));
  const val=x=>WDM==="g"?x.g:x.a-x.r-x.o,cols=t?[t]:TT,M={};
  for(const x of P){const k=x.s+"|"+x.p;M[k]=(M[k]||0)+val(x)}
- const sups=[...new Set(P.map(x=>x.s))].filter(sp=>cols.some(c=>Math.abs(M[sp+"|"+c]||0)>0.005)).sort((p,q)=>cols.reduce((s,c)=>s+(M[q+"|"+c]||0),0)-cols.reduce((s,c)=>s+(M[p+"|"+c]||0),0));
+ const fs0=$("wd-s").value;EXTRA=WDM==="g"?m1Unpaid(["Файно","Кондитерка"]).filter(i=>(!a||i.d>=a)&&(!b||i.d<=b)&&(!t||i.p===t)):[];
+ for(const i of EXTRA){const k=i.s+"|"+i.p;M[k]=(M[k]||0)+i.left}
+ const P2=P.concat(EXTRA.map(i=>({s:i.s})));
+ const sups=[...new Set(P2.map(x=>x.s))].filter(sp=>cols.some(c=>Math.abs(M[sp+"|"+c]||0)>0.005)).sort((p,q)=>cols.reduce((s,c)=>s+(M[q+"|"+c]||0),0)-cols.reduce((s,c)=>s+(M[p+"|"+c]||0),0));
  $("wd-mx-h").textContent=WDM==="g"?"Отмеченный долг: поставщик × ТТ":"Приход − возврат − оплата: поставщик × ТТ";
  $("wd-mx").innerHTML=sups.length?matrix(sups,cols,(sp,c)=>M[sp+"|"+c]||0,"Поставщик \\ ТТ"):'<tr><td class="note">Нет данных за период.</td></tr>';
 
- const fs=$("wd-s").value;const L=W.filter(x=>x.g&&(!a||x.d>=a)&&(!b||x.d<=b)&&(!t||x.p===t)&&(!fs||x.s===fs)).sort((p,q)=>p.d.localeCompare(q.d));
+ const fs=$("wd-s").value;const L=W.filter(x=>x.g&&(!a||x.d>=a)&&(!b||x.d<=b)&&(!t||x.p===t)&&(!fs||x.s===fs)).map(x=>Object.assign(Object.create(x),{src:"j"})).concat(EXTRA.filter(i=>!fs||i.s===fs).map((i,n)=>({src:"e",n:EXTRA.indexOf(i),d:i.d,p:i.p,s:i.s,g:i.left,c:i.open?"начальный долг":(i.left<i.v-0.005?"приход "+fmt(i.v)+", оплачен частично":"раздел «Оплата ПФ / Файно»")}))).sort((p,q)=>p.d.localeCompare(q.d));
  const tot=L.reduce((s,x)=>s+x.g,0),bs={};for(const x of L)bs[x.s]=(bs[x.s]||0)+x.g;
  $("wd-kpi").innerHTML=`<div class="kpi"><span>Общий долг</span><div class="big neg">${fmt(tot)}</div></div>`+Object.entries(bs).sort((p,q)=>q[1]-p[1]).slice(0,3).map(([k,v])=>`<div class="kpi"><span>${esc(k)}</span><div class="big">${fmt(v)}</div></div>`).join("");
  if(WDM==="b"){const tt=cols.map(c=>[c,sups.reduce((q,sp)=>q+(M[sp+"|"+c]||0),0)]);$("wd-kpi").innerHTML=`<div class="kpi"><span>Остаток всего</span><div class="big neg">${fmt(tt.reduce((q,x)=>q+x[1],0))}</div></div>`+tt.map(([c,v])=>`<div class="kpi"><span>${esc(c)}</span><div class="big">${fmt(v)}</div></div>`).join("")}
  else $("wd-kpi").innerHTML=`<div class="kpi"><span>Общий долг</span><div class="big neg">${fmt(tot)}</div></div>`+cols.map(c=>`<div class="kpi"><span>${esc(c)}</span><div class="big">${fmt(L.filter(x=>x.p===c).reduce((q,x)=>q+x.g,0))}</div></div>`).join("");
- $("wd-tab").innerHTML="<tr><th>№</th><th>Дата</th><th>ТТ</th><th>Поставщик</th><th>Сумма</th><th></th></tr>"+(L.length?L.map((x,i)=>`<tr><td>${i+1}</td><td>${dmy(x.d)}</td><td>${esc(x.p)}</td><td>${esc(x.s)}${x.c?`<span class="com">${esc(x.c)}</span>`:""}</td><td class="neg">${fmt(x.g)}</td><td><button class="btn ghost pbtn" data-gpay="${esc(x.id)}">Оплатить</button></td></tr>`).join("")+`<tr class="tot"><td>ИТОГО</td><td></td><td></td><td></td><td>${fmt(tot)}</td><td></td></tr>`:'<tr><td colspan="6" class="note">Долгов за период нет.</td></tr>');
+ $("wd-tab").innerHTML="<tr><th>№</th><th>Дата</th><th>ТТ</th><th>Поставщик</th><th>Сумма</th><th></th></tr>"+(L.length?L.map((x,i)=>`<tr><td>${i+1}</td><td>${dmy(x.d)}</td><td>${esc(x.p)}</td><td>${esc(x.s)}${x.c?`<span class="com">${esc(x.c)}</span>`:""}</td><td class="neg">${fmt(x.g)}</td><td>${x.src==="e"?`<button class="btn ghost pbtn" data-gpe="${x.n}">Оплатить</button>`:`<button class="btn ghost pbtn" data-gpay="${esc(x.id)}">Оплатить</button>`}</td></tr>`).join("")+`<tr class="tot"><td>ИТОГО</td><td></td><td></td><td></td><td>${fmt(tot)}</td><td></td></tr>`:'<tr><td colspan="6" class="note">Долгов за период нет.</td></tr>');
 }
 $("w-reset").addEventListener("click",()=>boot());
 const drawSE2=supEditor($("w-sups-ed"),()=>SUP2,{exp:EXP,saveExp,set:L=>{SUP2=L;saveSup2();fillSups()},rename:(o,n)=>{SUP2=SUP2.map(x=>x===o?n:x).sort((a,b)=>a.localeCompare(b,"ru"));saveSup2();if(EXP.has(o)){EXP.delete(o);EXP.add(n);saveExp()}W.forEach(x=>{if(x.s===o)x.s=n});rpc("op_rename",{p_kind:"j",p_old:o,p_new:n}).catch(e=>fail(e,"Переименование"));fillSups()},after:()=>drawW()});
@@ -493,7 +502,11 @@ fillSups();wPreset("month");
 let EDIT=null;
 const opt=(L,v,lab)=>L.map(o=>`<option value="${esc(o)}" ${o===v?"selected":""}>${esc(lab?lab(o):o)}</option>`).join("");
 const fnum=v=>v?String(v).replace(".",","):"";
-function openEdit(kind,x){EDIT={kind,x};let f;$("e-h").textContent=kind==="g"?"Оплата долга":"Изменить запись";
+function openEdit(kind,x){EDIT={kind,x};let f;$("e-h").textContent=kind==="g"||kind==="ge"?"Оплата долга":"Изменить запись";
+ if(kind==="ge"){f=`<p class="note">${esc(x.s)} · ${x.open?"начальный долг":esc(x.p)+" · приход от "+dmy(x.d)}: <b>${fmt(x.left)}</b> грн</p>
+  <div class="grid2"><div><label class="l" for="e-d">Дата оплаты</label><input type="date" id="e-d" value="${today}"></div><div><label class="l" for="e-v">Сумма оплаты</label><input id="e-v" inputmode="decimal" value="${fnum(x.left)}"></div></div>
+  <label class="l" for="e-m">Способ оплаты</label><select id="e-m"><option>безнал</option><option>нал</option></select>
+  <p class="note">Оплата запишется общей оплатой ${esc(x.s)} в разделе «Оплата ПФ / Файно» и закроет сначала самые старые неоплаченные приходы.</p>`;$("e-body").innerHTML=f;$("e-err").textContent="";$("edit").hidden=false;$("e-v").focus();return}
  if(kind==="g"){f=`<p class="note">${esc(x.p)} · ${esc(x.s)} · долг от ${dmy(x.d)}: <b>${fmt(x.g)}</b> грн</p>
   <div class="grid2"><div><label class="l" for="e-d">Дата оплаты</label><input type="date" id="e-d" value="${today}"></div><div><label class="l" for="e-v">Сумма оплаты</label><input id="e-v" inputmode="decimal" value="${fnum(x.g)}"></div></div>
   <p class="note">Можно оплатить частично — останется остаток долга. Оплата запишется в журнал.</p>`;$("e-body").innerHTML=f;$("e-err").textContent="";$("edit").hidden=false;$("e-v").focus();return}
@@ -506,7 +519,7 @@ function openEdit(kind,x){EDIT={kind,x};let f;$("e-h").textContent=kind==="g"?"�
   <div class="grid2"><div><label class="l" for="e-o">Оплата</label><input id="e-o" inputmode="decimal" value="${fnum(x.o)}"></div><div><label class="l" for="e-g">Долг</label><input id="e-g" inputmode="decimal" value="${fnum(x.g)}"></div></div>
   <label class="l" for="e-c">Комментарий</label><input id="e-c" value="${esc(x.c||"")}">`}
  $("e-body").innerHTML=f;$("e-err").textContent="";$("edit").hidden=false;$("e-d").focus()}
-document.addEventListener("click",e=>{const g=e.target.closest("[data-gpay]");if(g){const x=W.find(y=>y.id===g.dataset.gpay);if(x)openEdit("g",x);return}const b=e.target.closest("[data-ed],[data-wed]");if(!b)return;
+document.addEventListener("click",e=>{const ge=e.target.closest("[data-gpe]");if(ge){const it=EXTRA[+ge.dataset.gpe];if(it)openEdit("ge",it);return}const g=e.target.closest("[data-gpay]");if(g){const x=W.find(y=>y.id===g.dataset.gpay);if(x)openEdit("g",x);return}const b=e.target.closest("[data-ed],[data-wed]");if(!b)return;
  if(b.dataset.ed){const x=E.find(y=>y.id===b.dataset.ed);if(x)openEdit("e",x)}else{const x=W.find(y=>y.id===b.dataset.wed);if(x)openEdit("j",x)}});
 const closeEdit=()=>{$("edit").hidden=true;EDIT=null};
 $("e-cancel").addEventListener("click",closeEdit);
@@ -514,6 +527,9 @@ $("edit").addEventListener("click",e=>{if(e.target.id==="edit")closeEdit()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&EDIT)closeEdit()});
 $("e-save").addEventListener("click",()=>{if(!EDIT)return;const {kind,x}=EDIT,old=Object.assign({},x);const d=$("e-d").value;
  if(!d){$("e-err").textContent="Укажите дату";return}
+ if(kind==="ge"){const v=num("e-v");if(!v){$("e-err").textContent="Введите сумму";return}
+  const rec={id:uuid(),d,p:"Все",s:x.s,t:"pay",m:$("e-m").value||"безнал",v};E.push(rec);pushUndo("оплату "+x.s+" "+fmt(v),()=>RQ.del("e",rec.id));
+  closeEdit();drawAll();drawW();toast("Оплата "+x.s+" "+fmt(v)+" записана");RQ.addE(rec).catch(e=>{E=E.filter(y=>y!==rec);drawAll();drawW();fail(e,"Оплата")});return}
  if(kind==="g"){const v=num("e-v");if(!v){$("e-err").textContent="Введите сумму";return}if(v>x.g+0.005){$("e-err").textContent="Сумма больше долга ("+fmt(x.g)+")";return}
   const pay={id:uuid(),d,p:x.p,s:x.s,a:0,r:0,o:v,g:0,c:"оплата долга от "+dmy(x.d)};W.push(pay);x.g=Math.round((x.g-v)*100)/100;
   const empty=!(x.a||x.r||x.o||x.g);if(empty)W=W.filter(y=>y!==x);
@@ -553,7 +569,7 @@ async function boot(){if(booting||!KEYC)return;booting=true;setStatus("Загр�
 $("l-go").addEventListener("click",()=>{const k=$("l-key").value.trim();if(k.length<20){$("l-err").textContent="Код слишком короткий";return}KEYC=k;$("l-err").textContent="";boot()});
 $("l-key").addEventListener("keydown",e=>{if(e.key==="Enter")$("l-go").click()});
 $("logout").addEventListener("click",()=>{try{localStorage.removeItem("oplata-key")}catch(e){}location.reload()});
-const APP_VER="2026-11-28.13";
+const APP_VER="2026-11-28.14";
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&KEYC&&Date.now()-loadedAt>15000)boot()});
 setInterval(()=>{if(!document.hidden&&KEYC&&!EDIT&&Date.now()-loadedAt>25000)boot()},30000);
 $("refresh").addEventListener("click",()=>{if(KEYC)boot()});
