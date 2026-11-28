@@ -83,6 +83,7 @@ table.mx td.zero{color:var(--mut)}table.mx td.tt-tot{font-weight:700}table.mx th
 .ebox{width:min(520px,100%)}.ebox h2{margin:0 0 4px}.erow{display:flex;gap:10px;justify-content:flex-end;align-items:center}.erow .btn{width:auto;margin:0;padding:12px 22px}
 .list .x{width:34px;padding:0}
 .hr{display:flex;gap:8px;align-items:center}.rbtn{background:#ffffff1f;color:#fff;border:0;border-radius:10px;width:44px;height:40px;font-size:20px;cursor:pointer}
+.pbtn{padding:6px 12px;min-height:36px;font-size:14px}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(min-width:900px){nav{position:sticky;top:0;bottom:auto;max-width:1100px;margin:auto;border:0;border-bottom:1px solid var(--line);grid-template-columns:repeat(4,max-content)}nav button{padding:12px 20px;min-height:48px}nav button b{display:inline;margin-right:6px}body{padding-bottom:20px}.toast{bottom:30px}}
 @media(max-width:600px){table{font-size:13px}.brow{grid-template-columns:84px minmax(0,1fr) 84px}}
@@ -455,7 +456,7 @@ function drawWDebt(){
  $("wd-kpi").innerHTML=`<div class="kpi"><span>Общий долг</span><div class="big neg">${fmt(tot)}</div></div>`+Object.entries(bs).sort((p,q)=>q[1]-p[1]).slice(0,3).map(([k,v])=>`<div class="kpi"><span>${esc(k)}</span><div class="big">${fmt(v)}</div></div>`).join("");
  if(WDM==="b"){const tt=cols.map(c=>[c,sups.reduce((q,sp)=>q+(M[sp+"|"+c]||0),0)]);$("wd-kpi").innerHTML=`<div class="kpi"><span>Остаток всего</span><div class="big neg">${fmt(tt.reduce((q,x)=>q+x[1],0))}</div></div>`+tt.map(([c,v])=>`<div class="kpi"><span>${esc(c)}</span><div class="big">${fmt(v)}</div></div>`).join("")}
  else $("wd-kpi").innerHTML=`<div class="kpi"><span>Общий долг</span><div class="big neg">${fmt(tot)}</div></div>`+cols.map(c=>`<div class="kpi"><span>${esc(c)}</span><div class="big">${fmt(L.filter(x=>x.p===c).reduce((q,x)=>q+x.g,0))}</div></div>`).join("");
- $("wd-tab").innerHTML="<tr><th>№</th><th>Дата</th><th>ТТ</th><th>Поставщик</th><th>Сумма</th></tr>"+(L.length?L.map((x,i)=>`<tr><td>${i+1}</td><td>${dmy(x.d)}</td><td>${esc(x.p)}</td><td>${esc(x.s)}${x.c?`<span class="com">${esc(x.c)}</span>`:""}</td><td class="neg">${fmt(x.g)}</td></tr>`).join("")+`<tr class="tot"><td>ИТОГО</td><td></td><td></td><td></td><td>${fmt(tot)}</td></tr>`:'<tr><td colspan="5" class="note">Долгов за период нет.</td></tr>');
+ $("wd-tab").innerHTML="<tr><th>№</th><th>Дата</th><th>ТТ</th><th>Поставщик</th><th>Сумма</th><th></th></tr>"+(L.length?L.map((x,i)=>`<tr><td>${i+1}</td><td>${dmy(x.d)}</td><td>${esc(x.p)}</td><td>${esc(x.s)}${x.c?`<span class="com">${esc(x.c)}</span>`:""}</td><td class="neg">${fmt(x.g)}</td><td><button class="btn ghost pbtn" data-gpay="${esc(x.id)}">Оплатить</button></td></tr>`).join("")+`<tr class="tot"><td>ИТОГО</td><td></td><td></td><td></td><td>${fmt(tot)}</td><td></td></tr>`:'<tr><td colspan="6" class="note">Долгов за период нет.</td></tr>');
 }
 $("w-reset").addEventListener("click",()=>boot());
 const drawSE2=supEditor($("w-sups-ed"),()=>SUP2,{exp:EXP,saveExp,set:L=>{SUP2=L;saveSup2();fillSups()},rename:(o,n)=>{SUP2=SUP2.map(x=>x===o?n:x).sort((a,b)=>a.localeCompare(b,"ru"));saveSup2();if(EXP.has(o)){EXP.delete(o);EXP.add(n);saveExp()}W.forEach(x=>{if(x.s===o)x.s=n});rpc("op_rename",{p_kind:"j",p_old:o,p_new:n}).catch(e=>fail(e,"Переименование"));fillSups()},after:()=>drawW()});
@@ -467,7 +468,10 @@ fillSups();wPreset("month");
 let EDIT=null;
 const opt=(L,v,lab)=>L.map(o=>`<option value="${esc(o)}" ${o===v?"selected":""}>${esc(lab?lab(o):o)}</option>`).join("");
 const fnum=v=>v?String(v).replace(".",","):"";
-function openEdit(kind,x){EDIT={kind,x};let f;
+function openEdit(kind,x){EDIT={kind,x};let f;$("e-h").textContent=kind==="g"?"Оплата долга":"Изменить запись";
+ if(kind==="g"){f=`<p class="note">${esc(x.p)} · ${esc(x.s)} · долг от ${dmy(x.d)}: <b>${fmt(x.g)}</b> грн</p>
+  <div class="grid2"><div><label class="l" for="e-d">Дата оплаты</label><input type="date" id="e-d" value="${today}"></div><div><label class="l" for="e-v">Сумма оплаты</label><input id="e-v" inputmode="decimal" value="${fnum(x.g)}"></div></div>
+  <p class="note">Можно оплатить частично — останется остаток долга. Оплата запишется в журнал.</p>`;$("e-body").innerHTML=f;$("e-err").textContent="";$("edit").hidden=false;$("e-v").focus();return}
  if(kind==="e"){f=`<div class="grid2"><div><label class="l" for="e-d">Дата</label><input type="date" id="e-d" value="${x.d}"></div><div><label class="l" for="e-t">Операция</label><select id="e-t">${opt(Object.keys(TYPES),x.t,k=>TYPES[k])}</select></div></div>
   <div class="grid2"><div><label class="l" for="e-p">Точка</label><select id="e-p">${opt(POINTS.map(p=>p[0]),x.p,PLABEL)}</select></div><div><label class="l" for="e-s">Поставщик</label><select id="e-s">${opt([...new Set([...SUPS,x.s])],x.s)}</select></div></div>
   <div class="grid2"><div><label class="l" for="e-m">Способ оплаты</label><select id="e-m">${opt(["","нал","безнал"],x.m,o=>o||"—")}</select></div><div><label class="l" for="e-v">Сумма</label><input id="e-v" inputmode="decimal" value="${fnum(x.v)}"></div></div>`}
@@ -477,7 +481,7 @@ function openEdit(kind,x){EDIT={kind,x};let f;
   <div class="grid2"><div><label class="l" for="e-o">Оплата</label><input id="e-o" inputmode="decimal" value="${fnum(x.o)}"></div><div><label class="l" for="e-g">Долг</label><input id="e-g" inputmode="decimal" value="${fnum(x.g)}"></div></div>
   <label class="l" for="e-c">Комментарий</label><input id="e-c" value="${esc(x.c||"")}">`}
  $("e-body").innerHTML=f;$("e-err").textContent="";$("edit").hidden=false;$("e-d").focus()}
-document.addEventListener("click",e=>{const b=e.target.closest("[data-ed],[data-wed]");if(!b)return;
+document.addEventListener("click",e=>{const g=e.target.closest("[data-gpay]");if(g){const x=W.find(y=>y.id===g.dataset.gpay);if(x)openEdit("g",x);return}const b=e.target.closest("[data-ed],[data-wed]");if(!b)return;
  if(b.dataset.ed){const x=E.find(y=>y.id===b.dataset.ed);if(x)openEdit("e",x)}else{const x=W.find(y=>y.id===b.dataset.wed);if(x)openEdit("j",x)}});
 const closeEdit=()=>{$("edit").hidden=true;EDIT=null};
 $("e-cancel").addEventListener("click",closeEdit);
@@ -485,6 +489,13 @@ $("edit").addEventListener("click",e=>{if(e.target.id==="edit")closeEdit()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&EDIT)closeEdit()});
 $("e-save").addEventListener("click",()=>{if(!EDIT)return;const {kind,x}=EDIT,old=Object.assign({},x);const d=$("e-d").value;
  if(!d){$("e-err").textContent="Укажите дату";return}
+ if(kind==="g"){const v=num("e-v");if(!v){$("e-err").textContent="Введите сумму";return}if(v>x.g+0.005){$("e-err").textContent="Сумма больше долга ("+fmt(x.g)+")";return}
+  const pay={id:uuid(),d,p:x.p,s:x.s,a:0,r:0,o:v,g:0,c:"оплата долга от "+dmy(x.d)};W.push(pay);x.g=Math.round((x.g-v)*100)/100;
+  const empty=!(x.a||x.r||x.o||x.g);if(empty)W=W.filter(y=>y!==x);
+  closeEdit();drawW();toast(x.g>0?"Оплачено "+fmt(v)+", остаток долга "+fmt(x.g):"Долг закрыт");
+  (async()=>{try{await rpc("op_add_journal",{p_id:pay.id,p_d:pay.d,p_p:pay.p,p_s:pay.s,p_a:0,p_r:0,p_o:v,p_g:0,p_c:pay.c});
+   if(empty)await rpc("op_delete",{p_kind:"j",p_id:x.id});else await rpc("op_update_journal",{p_id:x.id,p_d:x.d,p_p:x.p,p_s:x.s,p_a:x.a,p_r:x.r,p_o:x.o,p_g:x.g,p_c:x.c})}
+   catch(e){fail(e,"Оплата долга");boot()}})();return}
  if(kind==="e"){const v=num("e-v"),t=$("e-t").value;if(!v){$("e-err").textContent="Введите сумму";return}
   Object.assign(x,{d,t,p:$("e-p").value,s:$("e-s").value,m:t==="pay"?($("e-m").value||"нал"):"",v});
   if(x.t==="pay")x.p="Все";else if(x.p==="Все"||x.p==="Запорожье")x.p="Матросова";
@@ -516,7 +527,7 @@ async function boot(){if(booting||!KEYC)return;booting=true;setStatus("Загр�
 $("l-go").addEventListener("click",()=>{const k=$("l-key").value.trim();if(k.length<20){$("l-err").textContent="Код слишком короткий";return}KEYC=k;$("l-err").textContent="";boot()});
 $("l-key").addEventListener("keydown",e=>{if(e.key==="Enter")$("l-go").click()});
 $("logout").addEventListener("click",()=>{try{localStorage.removeItem("oplata-key")}catch(e){}location.reload()});
-const APP_VER="2026-11-28.9";
+const APP_VER="2026-11-28.10";
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&KEYC&&Date.now()-loadedAt>15000)boot()});
 setInterval(()=>{if(!document.hidden&&KEYC&&!EDIT&&Date.now()-loadedAt>25000)boot()},30000);
 $("refresh").addEventListener("click",()=>{if(KEYC)boot()});
