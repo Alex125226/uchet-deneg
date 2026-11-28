@@ -118,8 +118,8 @@ table.mx td.zero{color:var(--mut)}table.mx td.tt-tot{font-weight:700}table.mx th
  <div class="card"><h2>Приход нетто по точкам</h2><div id="s-bars"></div></div>
 </section>
 <section id="v-debt" hidden>
- <div class="card"><div class="grid2"><div><label class="l" for="d-from">Период с (пусто — с начала учёта)</label><input type="date" id="d-from"></div><div><label class="l" for="d-to">по</label><input type="date" id="d-to"></div></div>
- <p class="note">В список попадают неоплаченные приходы за выбранный период. Оплаты и возвраты засчитываются все до даты «по», начиная с самых старых приходов. Таблицы ниже считают приход − возврат − оплата только за период. Оплаты ПФ по Запорожью идут общей суммой, поэтому долг ПФ считается по региону целиком.</p></div>
+ <div class="card"><label class="l" for="d-to">Долг на дату</label><input type="date" id="d-to" style="max-width:220px">
+ <p class="note">Долг = приход − возврат − оплата, с начала учёта. Оплаты ПФ по Запорожью идут общей суммой, поэтому долг ПФ считается по региону целиком.</p></div>
  <div class="kpis" id="d-kpi"></div>
  <div class="card"><h2>Все долги</h2><div class="grid2"><div><label class="l" for="d-fp">ТТ</label><select id="d-fp"></select></div><div><label class="l" for="d-fs">Поставщик</label><select id="d-fs"></select></div></div>
  <p class="note" id="d-cnt"></p><p class="note">Неоплаченные приходы: оплаты и возвраты гасят сначала самые старые приходы (FIFO). Приходы Запорожья гасятся общей оплатой региона.</p>
@@ -306,10 +306,10 @@ function drawSum(){
 /* долги */
 $("d-to").value=today;
 const fillDF=()=>{const pv=$("d-fp").value,sv=$("d-fs").value;$("d-fp").innerHTML='<option value="">Все ТТ</option>'+["Матросова","Мира","Уральская","Юбилейный","Крытый","Чумаченко","Чайка"].map(p=>`<option>${p}</option>`).join("")+'<option value="Запорожье">Запорожье (все)</option>';$("d-fs").innerHTML='<option value="">Все поставщики</option>'+SUPS.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("");$("d-fp").value=pv;$("d-fs").value=sv};fillDF();
-["d-fp","d-fs","d-from","d-to"].forEach(id=>$(id).addEventListener("change",drawDebt));
+["d-fp","d-fs"].forEach(id=>$(id).addEventListener("change",drawDebt));$("d-to").addEventListener("change",drawDebt);
 function drawDebt(){
- const to=$("d-to").value||"9999-12-31",from=$("d-from").value||"",L=E.filter(x=>x.d<=to),LP=L.filter(x=>x.d>=from),B={};
- for(const x of LP){const key=REG[x.p]==="Запорожье"?"Запорожье":x.p;const k=key+"|"+x.s;const o=B[k]||(B[k]={b:key,s:x.s,in:0,ret:0,pay:0});o[x.t]+=x.v}
+ const to=$("d-to").value||today,L=E.filter(x=>x.d<=to),B={};
+ for(const x of L){const key=REG[x.p]==="Запорожье"?"Запорожье":x.p;const k=key+"|"+x.s;const o=B[k]||(B[k]={b:key,s:x.s,in:0,ret:0,pay:0});o[x.t]+=x.v}
  const rows=Object.values(B).sort((a,b)=>SUPS.indexOf(a.s)-SUPS.indexOf(b.s)||a.b.localeCompare(b.b));
  const bySup={};let h="<tr><th>Точка / регион</th><th>Поставщик</th><th>Приход</th><th>Возврат</th><th>Оплата</th><th>Долг</th></tr>";
  for(const o of rows){const d=o.in-o.ret-o.pay;bySup[o.s]=(bySup[o.s]||0)+d;h+=`<tr><td>${esc(o.b)}</td><td>${esc(o.s)}</td><td>${fmt(o.in)}</td><td>${fmt(o.ret)}</td><td>${fmt(o.pay)}</td><td class="${d>0?"neg":"pos"}">${fmt(d)}</td></tr>`}
@@ -319,7 +319,7 @@ function drawDebt(){
  /* FIFO: оплаты и возвраты гасят самые старые приходы */
  const G={};for(const x of L.slice().sort((p,q)=>p.d.localeCompare(q.d))){const key=(REG[x.p]==="Запорожье"?"Запорожье":x.p)+"|"+x.s;(G[key]||(G[key]={ins:[],cr:0})); if(x.t==="in")G[key].ins.push({d:x.d,p:x.p,s:x.s,v:x.v,left:x.v});else G[key].cr+=x.v}
  let U=[];for(const g of Object.values(G)){let c=g.cr;for(const i of g.ins){const k=Math.min(c,i.left);i.left-=k;c-=k;if(i.left>0.005)U.push(i)}}
- const fp=$("d-fp").value,fs=$("d-fs").value;U=U.filter(i=>(!fp||i.p===fp||(fp==="Запорожье"&&REG[i.p]==="Запорожье"))&&(!fs||i.s===fs)&&i.d>=from).sort((p,q)=>p.d.localeCompare(q.d)||p.p.localeCompare(q.p));
+ const fp=$("d-fp").value,fs=$("d-fs").value;U=U.filter(i=>(!fp||i.p===fp||(fp==="Запорожье"&&REG[i.p]==="Запорожье"))&&(!fs||i.s===fs)).sort((p,q)=>p.d.localeCompare(q.d)||p.p.localeCompare(q.p));
  const ut=U.reduce((q,i)=>q+i.left,0);
  $("d-cnt").textContent=U.length?`${U.length} неоплаченных приходов на сумму ${fmt(ut)} грн`:"";
  $("d-list").innerHTML="<tr><th>Дата</th><th>ТТ</th><th>Поставщик</th><th>Сумма прихода</th><th>Долг</th></tr>"+(U.length?U.map(i=>`<tr><td>${dmy(i.d)}</td><td>${esc(i.p)}</td><td>${esc(i.s)}</td><td>${fmt(i.v)}</td><td class="neg">${fmt(i.left)}${i.left<i.v-0.005?' <span class="com">частично</span>':""}</td></tr>`).join("")+`<tr class="tot"><td>ИТОГО</td><td></td><td></td><td></td><td>${fmt(ut)}</td></tr>`:'<tr><td colspan="5" class="note">Долгов нет.</td></tr>');
@@ -488,7 +488,7 @@ async function boot(){if(booting||!KEYC)return;booting=true;setStatus("Загр�
 $("l-go").addEventListener("click",()=>{const k=$("l-key").value.trim();if(k.length<20){$("l-err").textContent="Код слишком короткий";return}KEYC=k;$("l-err").textContent="";boot()});
 $("l-key").addEventListener("keydown",e=>{if(e.key==="Enter")$("l-go").click()});
 $("logout").addEventListener("click",()=>{try{localStorage.removeItem("oplata-key")}catch(e){}location.reload()});
-const APP_VER="2026-11-28.5";
+const APP_VER="2026-11-28.4";
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&KEYC&&Date.now()-loadedAt>15000)boot()});
 setInterval(()=>{if(!document.hidden&&KEYC&&!EDIT&&Date.now()-loadedAt>25000)boot()},30000);
 $("refresh").addEventListener("click",()=>{if(KEYC)boot()});
