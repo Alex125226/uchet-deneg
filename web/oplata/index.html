@@ -140,7 +140,7 @@ table.mx td.zero{color:var(--mut)}table.mx td.tt-tot{font-weight:700}table.mx th
   <div class="grid3"><div><label class="l" for="w-in">Приход</label><input class="sum s2" id="w-in" inputmode="decimal" placeholder="0"></div>
   <div><label class="l" for="w-ret">Возврат</label><input class="sum s2" id="w-ret" inputmode="decimal" placeholder="0"></div>
   <div><label class="l" for="w-pay">Оплата</label><input class="sum s2" id="w-pay" inputmode="decimal" placeholder="0"></div></div>
-  <div class="grid2"><div><label class="l" for="w-debt">Долг (не оплачено)</label><input id="w-debt" inputmode="decimal" placeholder="0"></div>
+  <div class="grid2"><div><label class="l" for="w-dbt">Долг (не оплачено)</label><input id="w-dbt" inputmode="decimal" placeholder="0"></div>
   <div><label class="l" for="w-com">Комментарий</label><input id="w-com" placeholder="бонус, за Уральскую…"></div></div>
   <button class="btn" id="w-save">Сохранить</button></div>
  <div class="card"><h2 id="w-day-h">Итоги дня по ТТ</h2><div class="kpis k4" id="w-day-k"></div><div class="list" id="w-day-list"></div></div>
@@ -394,13 +394,13 @@ const drawTT=()=>{$("w-tt").innerHTML=TT.map(t=>`<button type="button" data-k="$
 $("w-tt").addEventListener("click",e=>{const b=e.target.closest("button");if(b){WT=b.dataset.k;drawTT()}});
 $("w-date").value=today;$("w-date").addEventListener("change",drawWDay);
 $("w-save").addEventListener("click",()=>{
- const s=$("w-sup").value.trim(),a=num("w-in"),r=num("w-ret"),o=num("w-pay"),g=num("w-debt");
+ const s=$("w-sup").value.trim(),a=num("w-in"),r=num("w-ret"),o=num("w-pay"),g=num("w-dbt");
  if(!s){$("w-sup").focus();toast("Укажите поставщика или статью");return}
  if(!(a||r||o||g)){$("w-in").focus();toast("Введите хотя бы одну сумму");return}
  if(!SUP2.includes(s)){SUP2=[...SUP2,s].sort((a,b)=>a.localeCompare(b,"ru"));saveSup2();drawSE2&&drawSE2()}
  const rec={id:uuid(),d:$("w-date").value||today,p:WT,s,a,r,o,g,c:$("w-com").value.trim()};W.push(rec);
  rpc("op_add_journal",{p_id:rec.id,p_d:rec.d,p_p:rec.p,p_s:rec.s,p_a:a,p_r:r,p_o:o,p_g:g,p_c:rec.c}).catch(e=>{W=W.filter(x=>x!==rec);drawW();fail(e,"Запись")});
- save2();["w-in","w-ret","w-pay","w-debt","w-com"].forEach(id=>$(id).value="");toast("Сохранено: "+s);fillSups();drawW();
+ save2();["w-in","w-ret","w-pay","w-dbt","w-com"].forEach(id=>$(id).value="");toast("Сохранено: "+s);fillSups();drawW();
 });
 const wrow=x=>`<div class="it"><span class="tag t-in">${esc(x.p)}</span><span>${esc(x.s)}${x.c?`<span class="com">${esc(x.c)}</span>`:""}</span><span class="amt">${x.a?"+"+fmt(x.a):""}${x.r?`<span class="com">возв ${fmt(x.r)}</span>`:""}${x.o?`<span class="com">опл ${fmt(x.o)}</span>`:""}${x.g?`<span class="com neg">долг ${fmt(x.g)}</span>`:""}</span><button class="x" data-wed="${esc(x.id)}" aria-label="Изменить">✎</button><button class="x" data-wdel="${esc(x.id)}" aria-label="Удалить">×</button></div>`;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-wdel]");if(!b)return;const i=W.findIndex(x=>x.id===b.dataset.wdel);if(i<0)return;const del=W.splice(i,1)[0];drawW();rpc("op_delete",{p_kind:"j",p_id:del.id}).catch(e=>{W.push(del);drawW();fail(e,"Удаление")});toast("Запись удалена")});
@@ -516,7 +516,7 @@ async function boot(){if(booting||!KEYC)return;booting=true;setStatus("Загр�
 $("l-go").addEventListener("click",()=>{const k=$("l-key").value.trim();if(k.length<20){$("l-err").textContent="Код слишком короткий";return}KEYC=k;$("l-err").textContent="";boot()});
 $("l-key").addEventListener("keydown",e=>{if(e.key==="Enter")$("l-go").click()});
 $("logout").addEventListener("click",()=>{try{localStorage.removeItem("oplata-key")}catch(e){}location.reload()});
-const APP_VER="2026-11-28.8";
+const APP_VER="2026-11-28.9";
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&KEYC&&Date.now()-loadedAt>15000)boot()});
 setInterval(()=>{if(!document.hidden&&KEYC&&!EDIT&&Date.now()-loadedAt>25000)boot()},30000);
 $("refresh").addEventListener("click",()=>{if(KEYC)boot()});
