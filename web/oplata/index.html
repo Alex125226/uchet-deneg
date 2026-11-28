@@ -68,7 +68,7 @@ tr.reg td{background:var(--ice2);font-weight:600}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 input.s2{font-size:22px}
 .kpis.k4{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
-.kpi.tt .big{font-size:18px}.kpi.tt div.sm{font-size:13px;color:var(--mut)}
+.kpi.tt{cursor:pointer}.kpi.tt.sel{outline:2px solid var(--ice)}.kpi.tt .big{font-size:18px}.kpi.tt div.sm{font-size:13px;color:var(--mut)}
 .com{font-size:12px;color:var(--mut);display:block}
 details.card summary{font:700 18px "Inter Tight",sans-serif;cursor:pointer;min-height:32px}
 .sadd{display:flex;gap:8px;margin:10px 0}.sadd input{flex:1}
@@ -145,7 +145,7 @@ table.mx td.zero{color:var(--mut)}table.mx td.tt-tot{font-weight:700}table.mx th
   <div><label class="l" for="w-com">Комментарий</label><input id="w-com" placeholder="бонус, за Уральскую…"></div></div>
   <p class="err" id="w-nopay" hidden>Оплата не указана. Впишите сумму в поле «Долг» — запись попадёт в долги. Если долга нет, нажмите «Сохранить без долга».</p>
   <button class="btn" id="w-save">Сохранить</button></div>
- <div class="card"><h2 id="w-day-h">Итоги дня по ТТ</h2><div class="kpis k4" id="w-day-k"></div><div class="list" id="w-day-list"></div></div>
+ <div class="card"><h2 id="w-day-h">Итоги дня по ТТ</h2><div class="kpis k4" id="w-day-k"></div><div class="chips" id="w-day-f" style="margin:4px 0 6px"></div><div class="list" id="w-day-list"></div></div>
  <details class="card"><summary>Справочник поставщиков и статей</summary><p class="note">Галочка «расход» — статья идёт в блок «Расходы и движения», а не в поставщиков. Изменение названия (✓) применяется ко всем записям.</p><div id="w-sups-ed"></div></details>
 </section>
 <section id="w-log" hidden>
@@ -426,11 +426,16 @@ $("w-save").addEventListener("click",()=>{
 const wrow=x=>`<div class="it"><span class="tag t-in">${esc(x.p)}</span><span>${esc(x.s)}${x.c?`<span class="com">${esc(x.c)}</span>`:""}</span><span class="amt">${x.a?"+"+fmt(x.a):""}${x.r?`<span class="com">возв ${fmt(x.r)}</span>`:""}${x.o?`<span class="com">опл ${fmt(x.o)}</span>`:""}${x.g?`<span class="com neg">долг ${fmt(x.g)}</span>`:""}</span><button class="x" data-wed="${esc(x.id)}" aria-label="Изменить">✎</button><button class="x" data-wdel="${esc(x.id)}" aria-label="Удалить">×</button></div>`;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-wdel]");if(!b)return;const i=W.findIndex(x=>x.id===b.dataset.wdel);if(i<0)return;const del=W.splice(i,1)[0];pushUndo("удаление записи",()=>RQ.addJ(del));drawW();rpc("op_delete",{p_kind:"j",p_id:del.id}).catch(e=>{W.push(del);drawW();fail(e,"Удаление")});toast("Запись удалена")});
 const sumW=L=>L.reduce((t,x)=>(t.a+=x.a,t.r+=x.r,t.o+=x.o,t.g+=x.g,t),{a:0,r:0,o:0,g:0});
+let WDF="";
+$("w-day-f").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;WDF=b.dataset.k;drawWDay()});
+$("w-day-k").addEventListener("click",e=>{const k=e.target.closest("[data-tt]");if(!k)return;WDF=WDF===k.dataset.tt?"":k.dataset.tt;drawWDay()});
 function drawWDay(){
  const d=$("w-date").value||today,L=W.filter(x=>x.d===d);
+ $("w-day-f").innerHTML=["",...TT].map(t=>`<button type="button" data-k="${t}" class="${WDF===t?"on":""}">${t||"Все ТТ"}</button>`).join("");
  $("w-day-h").textContent="Итоги дня по ТТ · "+dmy(d);
- $("w-day-k").innerHTML=TT.map(t=>{const o=sumW(L.filter(x=>x.p===t));return `<div class="kpi tt"><span>${t}</span><div class="big">${fmt(o.a)}</div><div class="sm">возврат ${fmt(o.r)}</div><div class="sm">оплата ${fmt(o.o)}</div></div>`}).join("");
- $("w-day-list").innerHTML=L.length?L.slice().reverse().map(wrow).join(""):'<p class="note">Записей за этот день нет.</p>';
+ $("w-day-k").innerHTML=TT.map(t=>{const o=sumW(L.filter(x=>x.p===t));return `<div class="kpi tt${WDF===t?" sel":""}" data-tt="${t}"><span>${t}</span><div class="big">${fmt(o.a)}</div><div class="sm">возврат ${fmt(o.r)}</div><div class="sm">оплата ${fmt(o.o)}</div></div>`}).join("");
+ const LF=WDF?L.filter(x=>x.p===WDF):L;
+ $("w-day-list").innerHTML=LF.length?LF.slice().reverse().map(wrow).join(""):'<p class="note">Записей'+(WDF?" по "+WDF:"")+' за этот день нет.</p>';
 }
 ["wl-tt","wl-s","wl-q","wl-from","wl-to"].forEach(id=>$(id).addEventListener("input",drawWLog));["wl-from","wl-to"].forEach(id=>$(id).addEventListener("change",drawWLog));
 function drawWLog(){
@@ -548,7 +553,7 @@ async function boot(){if(booting||!KEYC)return;booting=true;setStatus("Загр�
 $("l-go").addEventListener("click",()=>{const k=$("l-key").value.trim();if(k.length<20){$("l-err").textContent="Код слишком короткий";return}KEYC=k;$("l-err").textContent="";boot()});
 $("l-key").addEventListener("keydown",e=>{if(e.key==="Enter")$("l-go").click()});
 $("logout").addEventListener("click",()=>{try{localStorage.removeItem("oplata-key")}catch(e){}location.reload()});
-const APP_VER="2026-11-28.12";
+const APP_VER="2026-11-28.13";
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&KEYC&&Date.now()-loadedAt>15000)boot()});
 setInterval(()=>{if(!document.hidden&&KEYC&&!EDIT&&Date.now()-loadedAt>25000)boot()},30000);
 $("refresh").addEventListener("click",()=>{if(KEYC)boot()});
