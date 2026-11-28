@@ -1,6 +1,6 @@
 {
   "appId": "ua.moroz.dengi",
-  "appName": "Учёт денег",
+  "appName": "Облік грошей",
   "webDir": "www",
   "server": {
     "url": "https://alex125226.github.io/uchet-deneg/",

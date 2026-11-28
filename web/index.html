@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8">
+<html lang="uk"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#06222e">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Учёт денег</title>
+<title>Облік грошей</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -78,7 +78,7 @@ header{padding-top:calc(18px + env(safe-area-inset-top))}
 @media (prefers-reduced-motion:no-preference){.toast{animation:up .2s ease}@keyframes up{from{opacity:0;transform:translate(-50%,10px)}}}
 </style></head><body>
 <header><div class="wrap">
- <div class="row"><h1>Учёт денег</h1><span class="sub" id="hMonth"></span></div>
+ <div class="row"><h1>Облік грошей</h1><span class="sub" id="hMonth"></span></div>
  <div class="big num" id="hTotal">0 ₴</div>
  <div class="sub" id="hSub"></div>
  <div class="sub" id="hSub2"></div>
@@ -87,22 +87,22 @@ header{padding-top:calc(18px + env(safe-area-inset-top))}
 <main class="wrap">
 <section id="v-add">
  <form class="card" id="form" autocomplete="off">
-  <div class="tseg" id="tseg"><button type="button" data-t="exp">Расход</button><button type="button" data-t="inc">Поступление</button></div>
-  <div class="flex sb"><label class="l" for="amt" style="margin-top:0">Сумма, ₴</label><span id="editTag" class="edit hide">Редактирование</span></div>
+  <div class="tseg" id="tseg"><button type="button" data-t="exp">Витрата</button><button type="button" data-t="inc">Надходження</button></div>
+  <div class="flex sb"><label class="l" for="amt" style="margin-top:0">Сума, ₴</label><span id="editTag" class="edit hide">Редагування</span></div>
   <input id="amt" class="amt num" inputmode="decimal" placeholder="0">
   <label class="l" for="date">Дата</label>
-  <div class="flex"><button type="button" class="chip" data-d="0">Сегодня</button><input type="date" id="date" style="flex:1"></div>
-  <label class="l" for="catIn">Категория</label>
-  <div class="flex"><input id="catIn" placeholder="Из списка или вручную"><button type="button" class="btn2" id="catAdd">В список</button></div>
+  <div class="flex"><button type="button" class="chip" data-d="0">Сьогодні</button><input type="date" id="date" style="flex:1"></div>
+  <label class="l" for="catIn">Категорія</label>
+  <div class="flex"><input id="catIn" placeholder="Зі списку або вручну"><button type="button" class="btn2" id="catAdd">До списку</button></div>
   <div class="chips" id="cats" style="margin-top:10px"></div>
-  <button class="btn" type="submit" id="saveBtn">Записать</button>
-  <div class="g2 hide" id="editBtns" style="margin-top:10px"><button type="button" class="btn2" id="cancelEdit">Отмена</button><button type="button" class="btn2" id="delBtn">Удалить</button></div>
+  <button class="btn" type="submit" id="saveBtn">Записати</button>
+  <div class="g2 hide" id="editBtns" style="margin-top:10px"><button type="button" class="btn2" id="cancelEdit">Скасувати</button><button type="button" class="btn2" id="delBtn">Видалити</button></div>
  </form>
 </section>
 
 <div class="card hide" id="filters">
- <div class="g2"><select id="per"><option value="month">Этот месяц</option><option value="prev">Прошлый месяц</option><option value="week">Эта неделя</option><option value="today">Сегодня</option><option value="all">Всё время</option><option value="custom">Свой период</option></select>
- <select id="ftype"><option value="">Все операции</option><option value="exp">Только расходы</option><option value="inc">Только поступления</option></select></div>
+ <div class="g2"><select id="per"><option value="month">Цей місяць</option><option value="prev">Минулий місяць</option><option value="week">Цей тиждень</option><option value="today">Сьогодні</option><option value="all">Весь час</option><option value="custom">Свій період</option></select>
+ <select id="ftype"><option value="">Усі операції</option><option value="exp">Тільки витрати</option><option value="inc">Тільки надходження</option></select></div>
  <select id="fcat" style="margin-top:8px"></select>
  <div class="g2 hide" id="custom" style="margin-top:8px"><input type="date" id="from"><input type="date" id="to"></div>
 </div>
@@ -110,62 +110,60 @@ header{padding-top:calc(18px + env(safe-area-inset-top))}
 <section id="v-list" class="hide">
  <div class="card">
   <div class="kpi" id="lKpi"></div>
-  <div class="g2" style="margin-top:12px"><button class="btn2" id="xlsList">Выгрузить в Excel</button><button class="btn2" id="copyList">Копировать таблицу</button></div>
+  <div class="g2" style="margin-top:12px"><button class="btn2" id="xlsList">Вивантажити в Excel</button><button class="btn2" id="copyList">Копіювати таблицю</button></div>
   <div id="list"></div>
  </div>
 </section>
 
 <section id="v-stats" class="hide">
  <div class="card"><div class="kpi" id="kpi"></div></div>
- <div class="card"><h2 id="dynT">По дням</h2><p class="note" style="margin:0"><span class="lg" style="background:var(--inc);margin-left:0"></span>поступления<span class="lg" style="background:var(--ink)"></span>расходы</p><div class="cols" id="cols"></div><div class="flex sb note" id="colsLbl"></div></div>
- <div class="card"><h2>Расходы по категориям</h2><div id="byCat"></div></div>
- <div class="card"><h2>Поступления по категориям</h2><div id="byCatI"></div></div>
+ <div class="card"><h2 id="dynT">По днях</h2><p class="note" style="margin:0"><span class="lg" style="background:var(--inc);margin-left:0"></span>надходження<span class="lg" style="background:var(--ink)"></span>витрати</p><div class="cols" id="cols"></div><div class="flex sb note" id="colsLbl"></div></div>
+ <div class="card"><h2>Витрати за категоріями</h2><div id="byCat"></div></div>
+ <div class="card"><h2>Надходження за категоріями</h2><div id="byCatI"></div></div>
 </section>
 
 <section id="v-exp" class="hide">
- <div class="card" id="expCard"><h2>Выгрузка в Excel</h2>
-  <div class="chips" id="expPre"><button class="chip" data-e="today">Сегодня</button><button class="chip" data-e="week">Неделя</button><button class="chip" data-e="month">Этот месяц</button><button class="chip" data-e="prev">Прошлый месяц</button><button class="chip" data-e="all">Всё время</button></div>
-  <div class="g2" style="margin-top:10px"><label><span class="l" style="margin-top:0">С даты</span><input type="date" id="eFrom"></label><label><span class="l" style="margin-top:0">По дату</span><input type="date" id="eTo"></label></div>
-  <span class="l">Что выгрузить</span>
-  <div class="chips" id="eType"><button class="chip on" data-x="">Всё</button><button class="chip" data-x="exp">Расходы</button><button class="chip" data-x="inc">Поступления</button></div>
+ <div class="card" id="expCard"><h2>Вивантаження в Excel</h2>
+  <div class="chips" id="expPre"><button class="chip" data-e="today">Сьогодні</button><button class="chip" data-e="week">Тиждень</button><button class="chip" data-e="month">Цей місяць</button><button class="chip" data-e="prev">Минулий місяць</button><button class="chip" data-e="all">Весь час</button></div>
+  <div class="g2" style="margin-top:10px"><label><span class="l" style="margin-top:0">З дати</span><input type="date" id="eFrom"></label><label><span class="l" style="margin-top:0">По дату</span><input type="date" id="eTo"></label></div>
+  <span class="l">Що вивантажити</span>
+  <div class="chips" id="eType"><button class="chip on" data-x="">Все</button><button class="chip" data-x="exp">Витрати</button><button class="chip" data-x="inc">Надходження</button></div>
   <p class="note num" id="ePrev"></p>
-  <button class="btn" id="eXls" style="margin-top:12px">Скачать Excel за период</button>
-  <button class="btn2" id="eCopy" style="width:100%;margin-top:8px">Копировать таблицу за период</button>
-  <p class="note">В файле 3 листа: Операции (по датам, приход и расход отдельными колонками, итоги и остаток), Итоги по категориям, По дням.</p>
+  <button class="btn" id="eXls" style="margin-top:12px">Завантажити Excel за період</button>
+  <button class="btn2" id="eCopy" style="width:100%;margin-top:8px">Копіювати таблицю за період</button>
+  <p class="note">У файлі 3 аркуші: Операції (по датах, надходження і витрати окремими колонками, підсумки та залишок), Підсумки за категоріями, По днях.</p>
  </div>
 </section>
 <section id="v-set" class="hide">
- <div class="card"><h2>Бюджет расходов на месяц</h2><input id="budget" inputmode="decimal" class="num" placeholder="Не задан"><p class="note">Полоска в шапке покажет, сколько из бюджета уже потрачено.</p></div>
- <div class="card"><h2>Категории расходов</h2><div id="catList" data-k="cats"></div><div class="flex" style="margin-top:8px"><input id="newCat" placeholder="Новая категория"><button class="btn2" id="addCat">Добавить</button></div></div>
- <div class="card"><h2>Категории поступлений</h2><div id="catListI" data-k="incCats"></div><div class="flex" style="margin-top:8px"><input id="newCatI" placeholder="Новая категория"><button class="btn2" id="addCatI">Добавить</button></div></div>
- <div class="card"><h2>Аккаунт</h2><p class="note" id="store" style="margin-top:0"></p>
-  <button class="btn2" id="logout" style="width:100%;margin-top:10px">Выйти</button>
-  <p class="note" id="verInfo"></p></div>
+ <div class="card"><h2>Бюджет витрат на місяць</h2><input id="budget" inputmode="decimal" class="num" placeholder="Не задано"><p class="note">Смужка вгорі покаже, скільки з бюджету вже витрачено.</p></div>
+ <div class="card"><h2>Категорії витрат</h2><div id="catList" data-k="cats"></div><div class="flex" style="margin-top:8px"><input id="newCat" placeholder="Нова категорія"><button class="btn2" id="addCat">Додати</button></div></div>
+ <div class="card"><h2>Категорії надходжень</h2><div id="catListI" data-k="incCats"></div><div class="flex" style="margin-top:8px"><input id="newCatI" placeholder="Нова категорія"><button class="btn2" id="addCatI">Додати</button></div></div>
+ <div class="card"><h2>Код відновлення</h2><p class="note" style="margin-top:0">Записи зберігаються на сервері під цим кодом. Збережіть його: він потрібен, щоб повернути записи після перевстановлення застосунку або на іншому телефоні.</p>
+  <div class="amt num" id="keyShow" style="font-size:22px;text-align:center;padding:12px;background:var(--soft);border-radius:12px;margin-top:10px;user-select:all;letter-spacing:.04em"></div>
+  <button class="btn2" id="keyCopy" style="width:100%;margin-top:8px">Скопіювати код</button>
+  <label class="l" for="keyIn">Відновити записи за кодом</label>
+  <div class="flex"><input id="keyIn" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" autocapitalize="characters"><button class="btn2" id="keyUse">Відновити</button></div>
+  <p class="note" id="store"></p><p class="note" id="verInfo"></p></div>
 </section>
 </main>
 
 <nav>
- <button data-v="add" class="on"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Добавить</button>
+ <button data-v="add" class="on"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Додати</button>
  <button data-v="list"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h0M4 12h0M4 18h0"/></svg>Список</button>
- <button data-v="stats"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Итоги</button>
+ <button data-v="stats"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Підсумки</button>
  <button data-v="exp"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Excel</button>
- <button data-v="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Настройки</button>
+ <button data-v="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Налаштування</button>
 </nav>
-<div class="auth" id="auth" hidden><form class="auth-box" id="authForm" autocomplete="on">
- <h1>Учёт денег</h1><p class="note" style="margin-top:0">Вход тем же логином и паролем, что в «Задачах команды».</p>
- <label class="l" for="aLogin">Логин</label><input id="aLogin" autocapitalize="none" autocomplete="username">
- <label class="l" for="aPass">Пароль</label><input id="aPass" type="password" autocomplete="current-password">
- <button class="btn" id="aBtn" type="submit">Войти</button><div class="err" id="aErr"></div></form></div>
-<div class="upd" id="upd" hidden><span id="updT"></span><button id="updBtn">Обновить</button></div>
+<div class="upd" id="upd" hidden><span id="updT"></span><button id="updBtn">Оновити</button></div>
 <div id="toast" class="toast hide"><span id="tMsg"></span><button id="tAct" class="hide"></button></div>
 <script src="supabase.js?v=__WEBVER__"></script>
 <script src="xlsx.full.min.js" defer></script>
 <script>
 {
 const WEB_VER='__WEBVER__';
-const SB_URL='https://fmpktiwswhgimzkargob.supabase.co',SB_KEY='sb_publishable_ZSAHvaUbBuiC9D2jvCJq3A_K42XZBcS',DOMAIN='zadachi.app';
+const SB_URL='https://fmpktiwswhgimzkargob.supabase.co',SB_KEY='sb_publishable_ZSAHvaUbBuiC9D2jvCJq3A_K42XZBcS';
 const Cap=window.Capacitor,Plug=Cap&&Cap.Plugins||{};
-const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -173,45 +171,49 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>ymd(new Date());
 const shift=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return ymd(d)};
 const dmy=s=>s.slice(8,10)+'.'+s.slice(5,7)+'.'+s.slice(0,4);
-const fmt=n=>(Math.round(n*100)/100).toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₴';
+const fmt=n=>(Math.round(n*100)/100).toLocaleString('uk-UA',{maximumFractionDigits:2})+' ₴';
 const sfmt=n=>(n>0?'+':n<0?'−':'')+fmt(Math.abs(n));
 const T=x=>x.type==='inc'?'inc':'exp';
 const sum=a=>a.reduce((s,x)=>s+(+x.amount||0),0);
 const inc=a=>sum(a.filter(x=>T(x)==='inc')),exp=a=>sum(a.filter(x=>T(x)==='exp'));
-const MON=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
-const MONR=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
-const WD=['вс','пн','вт','ср','чт','пт','сб'];
+const MON=['Січень','Лютий','Березень','Квітень','Травень','Червень','Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'];
+const MONR=['січень','лютий','березень','квітень','травень','червень','липень','серпень','вересень','жовтень','листопад','грудень'];
+const WD=['нд','пн','вт','ср','чт','пт','сб'];
 const wd=s=>WD[new Date(s+'T12:00').getDay()];
-const DEF={cats:['Продукты','Топливо','Транспорт','Хозтовары','Связь','Аренда','Зарплата','Ремонт','Прочее'],incCats:['Выручка','Зарплата','Возврат долга','Перевод','Прочее'],budget:0};
+const DEF={cats:['Продукти','Пальне','Транспорт','Господарські товари','Зв’язок','Оренда','Зарплата','Ремонт','Інше'],incCats:['Виторг','Зарплата','Повернення боргу','Переказ','Інше'],budget:0};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const mergeS=s=>{const o=Object.assign(clone(DEF),s||{});if(!Array.isArray(o.incCats))o.incCats=clone(DEF.incCats);return o};
-let items=[],settings=clone(DEF),me=null,eType='',ready=false;
+let items=[],settings=clone(DEF),eType='',ready=false;
 const LS='dengi_cache_v1';
-const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify({me,items,settings}))}catch(e){}};
-const errMsg=()=>'Нет связи с сервером — запись не сохранена';
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify({k:KEY,items,settings}))}catch(e){}};
+const errMsg=()=>'Немає зв’язку з сервером — запис не збережено';
 const catsOf=t=>t==='inc'?settings.incCats:settings.cats;
 
 /* ---------- toast ---------- */
 let tt;
 function toast(msg,act,fn){$('#tMsg').textContent=msg;const b=$('#tAct');b.classList.toggle('hide',!act);b.textContent=act||'';b.onclick=()=>{fn&&fn();$('#toast').classList.add('hide')};$('#toast').classList.remove('hide');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.add('hide'),act?6000:2500)}
 
-/* ---------- storage (Supabase) ---------- */
-const toRow=it=>({id:it.id,type:it.type,op_date:it.date,amount:it.amount,category:it.cat,updated_at:new Date().toISOString()});
+/* ---------- storage (Supabase, без входу — за кодом пристрою) ---------- */
+const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const normKey=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/[IO01]/g,'');
+function genKey(){const a=new Uint8Array(20);crypto.getRandomValues(a);return Array.from(a,b=>ABC[b&31]).join('')}
+const showKey=k=>k.match(/.{1,4}/g).join('-');
+let KEY=(()=>{let k='';try{k=normKey(localStorage.getItem('dengi-key'))}catch(e){}if(k.length<20){k=genKey();try{localStorage.setItem('dengi-key',k)}catch(e){}}return k})();
 const fromRow=r=>({id:r.id,type:r.type,date:r.op_date,amount:+r.amount,cat:r.category,created:Date.parse(r.created_at)||0});
 async function loadAll(){
- const all=[];for(let from=0;;from+=1000){const{data,error}=await sb.from('fin_ops').select('id,type,op_date,amount,category,created_at').order('op_date',{ascending:false}).range(from,from+999);if(error)throw error;all.push(...data);if(data.length<1000)break}
- items=all.map(fromRow);
- const{data:s,error:e2}=await sb.from('fin_settings').select('*').maybeSingle();if(e2)throw e2;
+ const{data,error}=await sb.rpc('fin_load',{p_key:KEY});if(error)throw error;
+ items=(data&&data.ops||[]).map(fromRow);
+ const s=data&&data.settings;
  if(s)settings=mergeS({cats:s.exp_cats,incCats:s.inc_cats,budget:+s.budget||0});
- else{settings=clone(DEF);await sb.from('fin_settings').upsert({user_id:me,exp_cats:settings.cats,inc_cats:settings.incCats,budget:0})}
+ else{settings=clone(DEF);await sb.rpc('fin_save_settings',{p_key:KEY,p_exp:settings.cats,p_inc:settings.incCats,p_budget:0})}
  saveLocal()}
-function persist(it,prev){saveLocal();sb.from('fin_ops').upsert(toRow(it)).then(({error})=>{if(error){toast(errMsg());if(prev){const i=items.findIndex(x=>x.id===it.id);if(i>=0)items[i]=prev}else items=items.filter(x=>x.id!==it.id);saveLocal();renderAll()}})}
-function removeRemote(id,it){saveLocal();sb.from('fin_ops').delete().eq('id',id).then(({error})=>{if(error){toast('Нет связи — запись не удалена');items.push(it);saveLocal();renderAll()}})}
+function persist(it,prev){saveLocal();sb.rpc('fin_upsert',{p_key:KEY,p_id:it.id,p_type:it.type,p_date:it.date,p_amount:it.amount,p_cat:it.cat}).then(({error})=>{if(error){toast(errMsg());if(prev){const i=items.findIndex(x=>x.id===it.id);if(i>=0)items[i]=prev}else items=items.filter(x=>x.id!==it.id);saveLocal();renderAll()}})}
+function removeRemote(id,it){saveLocal();sb.rpc('fin_delete',{p_key:KEY,p_id:id}).then(({error})=>{if(error){toast('Немає зв’язку — запис не видалено');items.push(it);saveLocal();renderAll()}})}
 let st;
-function saveSettings(){saveLocal();clearTimeout(st);st=setTimeout(async()=>{const{error}=await sb.from('fin_settings').upsert({user_id:me,exp_cats:settings.cats,inc_cats:settings.incCats,budget:settings.budget||0,updated_at:new Date().toISOString()});if(error)toast('Нет связи — настройки не сохранены')},500)}
+function saveSettings(){saveLocal();clearTimeout(st);st=setTimeout(async()=>{const{error}=await sb.rpc('fin_save_settings',{p_key:KEY,p_exp:settings.cats,p_inc:settings.incCats,p_budget:settings.budget||0});if(error)toast('Немає зв’язку — налаштування не збережено')},500)}
 
 /* ---------- form ---------- */
-let cur={id:null,type:'exp',date:today(),cat:'',pay:'Наличные',created:0};
+let cur={id:null,type:'exp',date:today(),cat:'',pay:'Готівка',created:0};
 function fillForm(){
  $('#date').value=cur.date;
  document.querySelectorAll('[data-d]').forEach(b=>b.classList.toggle('on',shift(today(),+b.dataset.d)===cur.date));
@@ -219,29 +221,29 @@ function fillForm(){
  const i=cur.type==='inc';
  $('#saveBtn').classList.toggle('inc',i);
  $('#editTag').classList.toggle('hide',!cur.id);$('#editBtns').classList.toggle('hide',!cur.id);
- $('#saveBtn').textContent=(cur.id?'Сохранить ':'Записать ')+(i?'поступление':'расход');
+ $('#saveBtn').textContent=(cur.id?'Зберегти ':'Записати ')+(i?'надходження':'витрата');
  $('#catIn').value=cur.cat;renderCats();
 }
 function resetForm(){cur={id:null,type:cur.type,date:cur.id?today():cur.date,cat:'',pay:cur.pay,created:0};$('#amt').value='';fillForm()}
-function editItem(id){const it=items.find(x=>x.id===id);if(!it)return;cur={id:it.id,type:T(it),date:it.date,cat:it.cat,pay:it.pay||'Наличные',created:it.created||0};$('#amt').value=String(it.amount).replace('.',',');fillForm();show('add');window.scrollTo(0,0)}
+function editItem(id){const it=items.find(x=>x.id===id);if(!it)return;cur={id:it.id,type:T(it),date:it.date,cat:it.cat,pay:it.pay||'Готівка',created:it.created||0};$('#amt').value=String(it.amount).replace('.',',');fillForm();show('add');window.scrollTo(0,0)}
 function renderCats(){const L=catsOf(cur.type),q=$('#catIn').value.trim().toLowerCase(),ex=L.some(c=>c.toLowerCase()===q);
  const list=L.filter(c=>!q||ex||c.toLowerCase().includes(q));
- $('#cats').innerHTML=list.map(c=>`<button type="button" class="chip${c.toLowerCase()===q?' on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')||'<span class="note">Новая категория. «В список» — сохранить её для следующих раз</span>';
+ $('#cats').innerHTML=list.map(c=>`<button type="button" class="chip${c.toLowerCase()===q?' on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')||'<span class="note">Нова категорія. «До списку» — зберегти її на наступні рази</span>';
  $('#catAdd').classList.toggle('hide',!q||ex)}
 function normCat(v,t){v=v.trim();return catsOf(t).find(c=>c.toLowerCase()===v.toLowerCase())||v}
 const newId=()=>(crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,()=>(Math.random()*16|0).toString(16)));
 function save(){
  const a=parseFloat(($('#amt').value||'').replace(/\s/g,'').replace(',','.'));
- if(!(a>0)){toast('Введите сумму');$('#amt').focus();return}
+ if(!(a>0)){toast('Введіть суму');$('#amt').focus();return}
  const editing=!!cur.id;
  const prev=cur.id?items.find(x=>x.id===cur.id):null;
- const it={id:cur.id||newId(),type:cur.type,date:$('#date').value||today(),amount:Math.round(a*100)/100,cat:normCat($('#catIn').value,cur.type)||'Прочее',created:cur.created||Date.now()};
+ const it={id:cur.id||newId(),type:cur.type,date:$('#date').value||today(),amount:Math.round(a*100)/100,cat:normCat($('#catIn').value,cur.type)||'Інше',created:cur.created||Date.now()};
  const i=items.findIndex(x=>x.id===it.id);if(i>=0)items[i]=it;else items.push(it);
- persist(it,prev);toast(editing?'Изменения сохранены':(it.type==='inc'?'Поступление: +':'Расход: −')+fmt(it.amount));resetForm();renderAll();
+ persist(it,prev);toast(editing?'Зміни збережено':(it.type==='inc'?'Надходження: +':'Витрата: −')+fmt(it.amount));resetForm();renderAll();
  if(editing)show('list');else $('#amt').focus();
 }
 function del(id){const it=items.find(x=>x.id===id);if(!it)return;items=items.filter(x=>x.id!==id);removeRemote(id,it);resetForm();renderAll();
- toast('Удалено: '+fmt(it.amount),'Отменить',()=>{items.push(it);persist(it,null);renderAll()})}
+ toast('Видалено: '+fmt(it.amount),'Скасувати',()=>{items.push(it);persist(it,null);renderAll()})}
 
 /* ---------- filters ---------- */
 function range(){const t=today(),d=new Date(),p=$('#per').value;
@@ -253,26 +255,26 @@ function range(){const t=today(),d=new Date(),p=$('#per').value;
  return[ymd(new Date(d.getFullYear(),d.getMonth(),1)),ymd(new Date(d.getFullYear(),d.getMonth()+1,0))]}
 function filtered(){const[a,b]=range(),c=$('#fcat').value,ty=$('#ftype').value;
  return items.filter(x=>x.date>=a&&x.date<=b&&(!c||x.cat===c)&&(!ty||T(x)===ty)).sort((x,y)=>y.date.localeCompare(x.date)||(y.created||0)-(x.created||0))}
-function perLabel(){const[a,b]=range();return $('#per').value==='all'?'всё_время':dmy(a)+'-'+dmy(b)}
+function perLabel(){const[a,b]=range();return $('#per').value==='all'?'весь_час':dmy(a)+'-'+dmy(b)}
 
 /* ---------- render ---------- */
 function itemsHTML(arr,group){
- if(!arr.length)return'<div class="empty">Записей нет</div>';
+ if(!arr.length)return'<div class="empty">Записів немає</div>';
  let h='',last='';
  arr.forEach(x=>{
   if(group&&x.date!==last){last=x.date;const d=arr.filter(y=>y.date===x.date);h+=`<div class="day"><span>${wd(x.date)}, ${dmy(x.date)}</span><span class="num">${sfmt(inc(d)-exp(d))}</span></div>`}
   const i=T(x)==='inc';
-  h+=`<div class="item" data-id="${esc(x.id)}"><div>${esc(x.cat)}<div class="m">${i?'Поступление':'Расход'}</div></div><div class="s${i?' inc':''}">${i?'+':'−'}${fmt(x.amount)}</div></div>`});
+  h+=`<div class="item" data-id="${esc(x.id)}"><div>${esc(x.cat)}<div class="m">${i?'Надходження':'Витрата'}</div></div><div class="s${i?' inc':''}">${i?'+':'−'}${fmt(x.amount)}</div></div>`});
  return h}
-function kpi(a){const i=inc(a),e=exp(a);return`<div><b class="pos">+${fmt(i)}</b><span>Поступило</span></div><div><b>−${fmt(e)}</b><span>Потрачено</span></div><div><b>${sfmt(i-e)}</b><span>Остаток за период</span></div><div><b>${a.length}</b><span>Записей</span></div>`}
+function kpi(a){const i=inc(a),e=exp(a);return`<div><b class="pos">+${fmt(i)}</b><span>Надійшло</span></div><div><b>−${fmt(e)}</b><span>Витрачено</span></div><div><b>${sfmt(i-e)}</b><span>Залишок за період</span></div><div><b>${a.length}</b><span>Записів</span></div>`}
 function renderHeader(){const d=new Date(),m=ymd(d).slice(0,7),mi=items.filter(x=>x.date.startsWith(m)),ti=inc(mi),te=exp(mi),td=items.filter(x=>x.date===today());
  $('#hMonth').textContent=MON[d.getMonth()]+' '+d.getFullYear();$('#hTotal').textContent=sfmt(ti-te);
- $('#hSub').textContent='Остаток за '+MONR[d.getMonth()]+': поступило +'+fmt(ti)+', потрачено −'+fmt(te);
- const b=+settings.budget||0;let s='Сегодня: +'+fmt(inc(td))+' / −'+fmt(exp(td));
- if(b){const left=b-te;s+=' · бюджет: '+(left>=0?'осталось '+fmt(left):'перерасход '+fmt(-left));$('#hMeter i').style.width=Math.min(100,te/b*100)+'%'}
+ $('#hSub').textContent='Залишок за '+MONR[d.getMonth()]+': надійшло +'+fmt(ti)+', витрачено −'+fmt(te);
+ const b=+settings.budget||0;let s='Сьогодні: +'+fmt(inc(td))+' / −'+fmt(exp(td));
+ if(b){const left=b-te;s+=' · бюджет: '+(left>=0?'залишилось '+fmt(left):'перевитрата '+fmt(-left));$('#hMeter i').style.width=Math.min(100,te/b*100)+'%'}
  $('#hMeter').classList.toggle('hide',!b);$('#hSub2').textContent=s}
 function renderList(){const a=filtered();$('#lKpi').innerHTML=kpi(a);$('#list').innerHTML=itemsHTML(a,true)}
-function bars(groups,total){return groups.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><span class="num">${fmt(v)} · ${total?Math.round(v/total*100):0}%</span><div class="t"><i style="width:${total?v/total*100:0}%"></i></div></div>`).join('')||'<div class="empty">Нет данных</div>'}
+function bars(groups,total){return groups.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><span class="num">${fmt(v)} · ${total?Math.round(v/total*100):0}%</span><div class="t"><i style="width:${total?v/total*100:0}%"></i></div></div>`).join('')||'<div class="empty">Немає даних</div>'}
 function groupBy(a,f){const m={};a.forEach(x=>{const k=f(x);m[k]=(m[k]||0)+(+x.amount||0)});return Object.entries(m).sort((x,y)=>y[1]-x[1])}
 function renderStats(){
  const a=filtered(),ae=a.filter(x=>T(x)==='exp'),ai=a.filter(x=>T(x)==='inc');
@@ -284,62 +286,62 @@ function renderStats(){
  const keys=[];if(a.length){let k=s;if(byMonth){k=s.slice(0,7);while(k<=e.slice(0,7)){keys.push(k);const[y,m]=k.split('-').map(Number);k=m===12?(y+1)+'-01':y+'-'+pad(m+1)}}else{while(k<=e){keys.push(k);k=shift(k,1)}}}
  const mi={},me={};a.forEach(x=>{const k=byMonth?x.date.slice(0,7):x.date,m=T(x)==='inc'?mi:me;m[k]=(m[k]||0)+x.amount});
  const vmax=Math.max(0,...keys.map(k=>Math.max(mi[k]||0,me[k]||0)));const hp=v=>vmax?(v||0)/vmax*100:0;
- $('#dynT').textContent=byMonth?'По месяцам':'По дням';
+ $('#dynT').textContent=byMonth?'По місяцях':'По днях';
  $('#cols').innerHTML=keys.map(k=>`<div class="p" title="${k}"><i class="ci" style="height:${hp(mi[k])}%"></i><i style="height:${hp(me[k])}%"></i></div>`).join('');
  const lb=k=>byMonth?MON[+k.slice(5,7)-1].slice(0,3)+' '+k.slice(2,4):dmy(k).slice(0,5);
- $('#colsLbl').innerHTML=keys.length?`<span>${lb(keys[0])}</span><span>макс. ${fmt(vmax)}</span><span>${lb(keys[keys.length-1])}</span>`:'<span>Нет данных</span>'}
-function catListHTML(L,k){return L.map((c,i)=>`<div class="li"><span>${esc(c)}</span><button class="x" data-rc="${i}" data-k="${k}" aria-label="Удалить">×</button></div>`).join('')}
+ $('#colsLbl').innerHTML=keys.length?`<span>${lb(keys[0])}</span><span>макс. ${fmt(vmax)}</span><span>${lb(keys[keys.length-1])}</span>`:'<span>Немає даних</span>'}
+function catListHTML(L,k){return L.map((c,i)=>`<div class="li"><span>${esc(c)}</span><button class="x" data-rc="${i}" data-k="${k}" aria-label="Видалити">×</button></div>`).join('')}
 function renderSettings(){
  if(document.activeElement!==$('#budget'))$('#budget').value=settings.budget||'';
  $('#catList').innerHTML=catListHTML(settings.cats,'cats');$('#catListI').innerHTML=catListHTML(settings.incCats,'incCats');
  const ty=$('#ftype').value,all=[...new Set(ty==='inc'?settings.incCats:ty==='exp'?settings.cats:[...settings.cats,...settings.incCats])];
- const fv=$('#fcat').value;$('#fcat').innerHTML='<option value="">Все категории</option>'+all.map(c=>`<option>${esc(c)}</option>`).join('');$('#fcat').value=all.includes(fv)?fv:'';
+ const fv=$('#fcat').value;$('#fcat').innerHTML='<option value="">Усі категорії</option>'+all.map(c=>`<option>${esc(c)}</option>`).join('');$('#fcat').value=all.includes(fv)?fv:'';
  renderStore()}
-function renderStore(){let l='';try{l=localStorage.getItem('dengi-login')||''}catch(e){}$('#store').textContent=(l?'Вы вошли как «'+l+'». ':'')+'Записи хранятся на сервере и видны только вам.';$('#verInfo').textContent='Версия интерфейса '+WEB_VER+(appVer?' · приложение '+appVer:'')}
+function renderStore(){$('#keyShow').textContent=showKey(KEY);$('#store').textContent='Записи бачите тільки ви. Вхід не потрібен.';$('#verInfo').textContent='Версія інтерфейсу '+WEB_VER+(appVer?' · застосунок '+appVer:'')}
 function renderAll(){renderExp();renderHeader();renderCats();renderSettings();renderList();renderStats()}
 
 /* ---------- export ---------- */
 function rowsOf(arr){return[...arr].sort((x,y)=>x.date.localeCompare(y.date)||(x.created||0)-(y.created||0))}
 async function exportXlsx(arr,label){
- if(!arr.length){toast('Нет записей за период');return}
- if(!window.XLSX){toast('Excel-модуль не загрузился — проверьте интернет');return}
+ if(!arr.length){toast('Немає записів за період');return}
+ if(!window.XLSX){toast('Excel-модуль не завантажився — перевірте інтернет');return}
  const X=XLSX,serial=s=>{const[y,m,d]=s.split('-').map(Number);return(Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/864e5};
  const money=v=>({t:'n',v:Math.round(v*100)/100,z:'#,##0.00'}),M='#,##0.00',ti=inc(arr),te=exp(arr);
  const dt=s=>({t:'n',v:serial(s),z:'dd.mm.yyyy'});
- /* Операции */
- const r=[['Дата','День','Тип','Категория','Поступление, ₴','Расход, ₴']];
- rowsOf(arr).forEach(x=>{const i=T(x)==='inc';r.push([dt(x.date),wd(x.date),i?'Поступление':'Расход',x.cat,i?money(x.amount):'',i?'':money(x.amount)])});
+ /* Операції */
+ const r=[['Дата','День','Тип','Категорія','Надходження, ₴','Витрата, ₴']];
+ rowsOf(arr).forEach(x=>{const i=T(x)==='inc';r.push([dt(x.date),wd(x.date),i?'Надходження':'Витрата',x.cat,i?money(x.amount):'',i?'':money(x.amount)])});
  const n=r.length;
- r.push(['','','','Итого',{t:'n',f:`SUM(E2:E${n})`,v:ti,z:M},{t:'n',f:`SUM(F2:F${n})`,v:te,z:M}]);
- r.push(['','','','Остаток',{t:'n',f:`E${n+1}-F${n+1}`,v:ti-te,z:M},'']);
+ r.push(['','','','Разом',{t:'n',f:`SUM(E2:E${n})`,v:ti,z:M},{t:'n',f:`SUM(F2:F${n})`,v:te,z:M}]);
+ r.push(['','','','Залишок',{t:'n',f:`E${n+1}-F${n+1}`,v:ti-te,z:M},'']);
  const ws=X.utils.aoa_to_sheet(r);ws['!cols']=[{wch:12},{wch:5},{wch:13},{wch:20},{wch:15},{wch:13}];ws['!autofilter']={ref:'A1:F'+n};
- const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Операции');
- /* Итоги по категориям */
- const t2=[['Поступило, ₴',money(ti)],['Потрачено, ₴',money(te)],['Остаток, ₴',money(ti-te)],[]];
- [['inc','Поступления'],['exp','Расходы']].forEach(([k,name])=>{const a=arr.filter(x=>T(x)===k),tot=sum(a);if(!a.length)return;
-  t2.push([name+' по категориям','Сумма, ₴','Доля','Кол-во']);
+ const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Операції');
+ /* Підсумки за категоріями */
+ const t2=[['Надійшло, ₴',money(ti)],['Витрачено, ₴',money(te)],['Залишок, ₴',money(ti-te)],[]];
+ [['inc','Надходження'],['exp','Витрати']].forEach(([k,name])=>{const a=arr.filter(x=>T(x)===k),tot=sum(a);if(!a.length)return;
+  t2.push([name+' за категоріями','Сума, ₴','Частка','Кількість']);
   groupBy(a,x=>x.cat).forEach(([c,v])=>t2.push([c,money(v),{t:'n',v:tot?v/tot:0,z:'0.0%'},a.filter(x=>x.cat===c).length]));
-  t2.push(['Итого',money(tot),{t:'n',v:1,z:'0.0%'},a.length],[])});
- const s2=X.utils.aoa_to_sheet(t2);s2['!cols']=[{wch:28},{wch:14},{wch:8},{wch:9}];X.utils.book_append_sheet(wb,s2,'Итоги');
- /* По дням */
- const days=[...new Set(arr.map(x=>x.date))].sort(),t3=[['Дата','День','Поступление, ₴','Расход, ₴','Сальдо, ₴']];
+  t2.push(['Разом',money(tot),{t:'n',v:1,z:'0.0%'},a.length],[])});
+ const s2=X.utils.aoa_to_sheet(t2);s2['!cols']=[{wch:28},{wch:14},{wch:8},{wch:9}];X.utils.book_append_sheet(wb,s2,'Підсумки');
+ /* По днях */
+ const days=[...new Set(arr.map(x=>x.date))].sort(),t3=[['Дата','День','Надходження, ₴','Витрата, ₴','Сальдо, ₴']];
  days.forEach(k=>{const d=arr.filter(x=>x.date===k),i=inc(d),e=exp(d);t3.push([dt(k),wd(k),money(i),money(e),money(i-e)])});
- const s3=X.utils.aoa_to_sheet(t3);s3['!cols']=[{wch:12},{wch:5},{wch:15},{wch:13},{wch:13}];X.utils.book_append_sheet(wb,s3,'По дням');
- const buf=X.write(wb,{bookType:'xlsx',type:'array'}),fn='Движение_денег_'+label+'.xlsx';
+ const s3=X.utils.aoa_to_sheet(t3);s3['!cols']=[{wch:12},{wch:5},{wch:15},{wch:13},{wch:13}];X.utils.book_append_sheet(wb,s3,'По днях');
+ const buf=X.write(wb,{bookType:'xlsx',type:'array'}),fn='Рух_грошей_'+label+'.xlsx';
  await saveFile(fn,buf);}
 function b64(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
 async function saveFile(fn,buf){
  const FS=Plug.Filesystem,SH=Plug.Share;
  if(FS&&SH){try{
   const r=await FS.writeFile({path:fn,data:b64(buf),directory:'CACHE'});
-  await SH.share({title:fn,dialogTitle:'Сохранить или отправить Excel',files:[r.uri]}).catch(e=>{if(!/cancel/i.test(e&&e.message||''))throw e});return
- }catch(e){toast('Не удалось сохранить файл');return}}
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Файл скачан')}
+  await SH.share({title:fn,dialogTitle:'Зберегти або надіслати Excel',files:[r.uri]}).catch(e=>{if(!/cancel/i.test(e&&e.message||''))throw e});return
+ }catch(e){toast('Не вдалося зберегти файл');return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Файл завантажено')}
 async function copyTable(arr){
- if(!arr.length){toast('Нет записей');return}
+ if(!arr.length){toast('Немає записів');return}
  const n=v=>String(v).replace('.',',');
- const t=['Дата\tТип\tКатегория\tПоступление\tРасход'].concat(rowsOf(arr).map(x=>{const i=T(x)==='inc';return[dmy(x.date),i?'Поступление':'Расход',x.cat,i?n(x.amount):'',i?'':n(x.amount)].join('\t')})).join('\n');
- try{await navigator.clipboard.writeText(t);toast('Скопировано — вставьте в Excel')}catch(e){toast('Не удалось скопировать')}}
+ const t=['Дата\tТип\tКатегорія\tНадходження\tВитрата'].concat(rowsOf(arr).map(x=>{const i=T(x)==='inc';return[dmy(x.date),i?'Надходження':'Витрата',x.cat,i?n(x.amount):'',i?'':n(x.amount)].join('\t')})).join('\n');
+ try{await navigator.clipboard.writeText(t);toast('Скопійовано — вставте в Excel')}catch(e){toast('Не вдалося скопіювати')}}
 
 /* ---------- export tab ---------- */
 function presetRange(p){const t=today(),d=new Date();
@@ -353,7 +355,7 @@ function renderExp(){
  const a=$('#eFrom').value,b=$('#eTo').value;
  document.querySelectorAll('[data-e]').forEach(c=>{const[x,y]=presetRange(c.dataset.e);c.classList.toggle('on',x===a&&y===b)});
  document.querySelectorAll('[data-x]').forEach(c=>c.classList.toggle('on',c.dataset.x===eType));
- const e=expItems();$('#ePrev').textContent=(a&&b&&a>b?'Даты поменяны местами. ':'')+'За период: '+e.length+' зап. · поступило +'+fmt(inc(e))+' · потрачено −'+fmt(exp(e))+' · остаток '+sfmt(inc(e)-exp(e))}
+ const e=expItems();$('#ePrev').textContent=(a&&b&&a>b?'Дати поміняно місцями. ':'')+'За період: '+e.length+' зап. · надійшло +'+fmt(inc(e))+' · витрачено −'+fmt(exp(e))+' · залишок '+sfmt(inc(e)-exp(e))}
 
 /* ---------- navigation ---------- */
 function show(v){['add','list','stats','exp','set'].forEach(k=>$('#v-'+k).classList.toggle('hide',k!==v));$('#filters').classList.toggle('hide',v!=='list'&&v!=='stats');
@@ -368,7 +370,7 @@ document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{cur.date=shift(t
 $('#date').onchange=()=>{cur.date=$('#date').value||today();fillForm()};
 $('#cats').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const v=$('#catIn').value===b.dataset.c?'':b.dataset.c;$('#catIn').value=v;cur.cat=v;renderCats()};
 $('#catIn').oninput=()=>{cur.cat=$('#catIn').value;renderCats()};
-$('#catAdd').onclick=()=>{const v=$('#catIn').value.trim(),L=catsOf(cur.type);if(!v||L.some(c=>c.toLowerCase()===v.toLowerCase()))return;L.push(v);saveSettings();renderAll();toast('Категория добавлена в список')};
+$('#catAdd').onclick=()=>{const v=$('#catIn').value.trim(),L=catsOf(cur.type);if(!v||L.some(c=>c.toLowerCase()===v.toLowerCase()))return;L.push(v);saveSettings();renderAll();toast('Категорію додано до списку')};
 $('#cancelEdit').onclick=()=>{resetForm();show('list')};
 $('#delBtn').onclick=()=>{const id=cur.id;del(id);show('list')};
 const onItem=e=>{const r=e.target.closest('[data-id]');if(r)editItem(r.dataset.id)};
@@ -379,34 +381,27 @@ $('#copyList').onclick=()=>copyTable(filtered());
 $('#budget').onchange=()=>{const v=parseFloat(($('#budget').value||'').replace(/\s/g,'').replace(',','.'));settings.budget=v>0?v:0;saveSettings();renderHeader()};
 const addCat=(inp,k)=>{const v=$(inp).value.trim();if(!v||settings[k].some(c=>c.toLowerCase()===v.toLowerCase()))return;settings[k].push(v);$(inp).value='';saveSettings();renderAll()};
 $('#addCat').onclick=()=>addCat('#newCat','cats');$('#addCatI').onclick=()=>addCat('#newCatI','incCats');
-const rmCat=e=>{const b=e.target.closest('[data-rc]');if(!b)return;const k=b.dataset.k,i=+b.dataset.rc,c=settings[k][i];settings[k].splice(i,1);saveSettings();renderAll();toast('Категория удалена','Отменить',()=>{settings[k].splice(i,0,c);saveSettings();renderAll()})};
+const rmCat=e=>{const b=e.target.closest('[data-rc]');if(!b)return;const k=b.dataset.k,i=+b.dataset.rc,c=settings[k][i];settings[k].splice(i,1);saveSettings();renderAll();toast('Категорію видалено','Скасувати',()=>{settings[k].splice(i,0,c);saveSettings();renderAll()})};
 $('#catList').onclick=rmCat;$('#catListI').onclick=rmCat;
 $('#expPre').onclick=ev=>{const c=ev.target.closest('[data-e]');if(!c)return;const[a,b]=presetRange(c.dataset.e);$('#eFrom').value=a;$('#eTo').value=b;renderExp()};
 $('#eType').onclick=ev=>{const c=ev.target.closest('[data-x]');if(!c)return;eType=c.dataset.x;renderExp()};
 $('#eFrom').onchange=renderExp;$('#eTo').onchange=renderExp;
-$('#eXls').onclick=()=>{let a=$('#eFrom').value,b=$('#eTo').value;if(a&&b&&a>b)[a,b]=[b,a];exportXlsx(expItems(),(eType==='inc'?'поступления_':eType==='exp'?'расходы_':'')+(a?dmy(a):'начало')+'-'+(b?dmy(b):'конец'))};
+$('#eXls').onclick=()=>{let a=$('#eFrom').value,b=$('#eTo').value;if(a&&b&&a>b)[a,b]=[b,a];exportXlsx(expItems(),(eType==='inc'?'надходження_':eType==='exp'?'витрати_':'')+(a?dmy(a):'початок')+'-'+(b?dmy(b):'кінець'))};
 $('#eCopy').onclick=()=>copyTable(expItems());
 {const[a,b]=presetRange('month');$('#eFrom').value=a;$('#eTo').value=b}
 
-/* ---------- вход ---------- */
+/* ---------- запуск ---------- */
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
-function authScreen(msg){$('#auth').hidden=false;$('#aErr').textContent=msg||'';$('#aLogin').value=ls.get('dengi-login')||'';$('#aBtn').disabled=false}
-$('#authForm').addEventListener('submit',async e=>{e.preventDefault();
- const login=$('#aLogin').value.trim().toLowerCase(),pass=$('#aPass').value;if(!login||!pass){$('#aErr').textContent='Введите логин и пароль';return}
- $('#aBtn').disabled=true;$('#aErr').textContent='';
- try{const{error}=await sb.auth.signInWithPassword({email:login+'@'+DOMAIN,password:pass});
-  if(error)throw new Error(/invalid/i.test(error.message)?'Неверный логин или пароль':/banned/i.test(error.message)?'Доступ заблокирован':'Не удалось войти');
-  ls.set('dengi-login',login);$('#aPass').value='';await start()}
- catch(err){$('#aErr').textContent=/fetch|network/i.test(err.message)?'Нет связи с сервером':err.message;$('#aBtn').disabled=false}});
-$('#logout').onclick=async()=>{await sb.auth.signOut();ls.set(LS,null);location.reload()};
+$('#keyCopy').onclick=async()=>{try{await navigator.clipboard.writeText(showKey(KEY));toast('Код скопійовано')}catch(e){toast('Не вдалося скопіювати — перепишіть код вручну')}};
+$('#keyUse').onclick=async()=>{const k=normKey($('#keyIn').value);if(k.length<20){toast('Код має 20 символів');return}
+ if(k===KEY){toast('Це вже ваш код');return}
+ const{data,error}=await sb.rpc('fin_load',{p_key:k});if(error){toast('Немає зв’язку з сервером');return}
+ const n=(data&&data.ops||[]).length;if(!n&&!(data&&data.settings)){toast('За цим кодом записів не знайдено');return}
+ ls.set('dengi-key',k);ls.set(LS,null);toast('Відновлено записів: '+n);setTimeout(()=>location.reload(),900)};
 async function start(){
- const{data:{session}}=await sb.auth.getSession();
- if(!session){authScreen();return}
- me=session.user.id;
- try{const j=JSON.parse(ls.get(LS)||'null');if(j&&j.me===me){items=j.items||[];settings=mergeS(j.settings);fillForm();renderAll()}}catch(e){}
- try{await loadAll()}catch(e){if(!items.length){$('#auth').hidden=true;toast('Нет связи с сервером')}else toast('Нет связи — показаны сохранённые данные')}
- $('#auth').hidden=true;ready=true;fillForm();renderAll()}
-sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&ready)location.reload()});
+ try{const j=JSON.parse(ls.get(LS)||'null');if(j&&j.k===KEY){items=j.items||[];settings=mergeS(j.settings);fillForm();renderAll()}}catch(e){}
+ try{await loadAll()}catch(e){toast(items.length?'Немає зв’язку — показано збережені дані':'Немає зв’язку з сервером')}
+ ready=true;fillForm();renderAll()}
 
 /* ---------- обновления ---------- */
 let appVer='';
@@ -416,9 +411,9 @@ async function checkUpdates(){
  try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
   if(v.web&&v.web!==WEB_VER&&WEB_VER.indexOf('__')<0){
    if(!$('#amt').value&&!cur.id){location.replace(location.pathname+'?v='+encodeURIComponent(v.web));return}
-   $('#updT').textContent='Вышла новая версия интерфейса';$('#updBtn').textContent='Обновить';$('#updBtn').onclick=()=>location.replace(location.pathname+'?v='+encodeURIComponent(v.web));$('#upd').hidden=false;return}
+   $('#updT').textContent='Вийшла нова версія інтерфейсу';$('#updBtn').textContent='Оновити';$('#updBtn').onclick=()=>location.replace(location.pathname+'?v='+encodeURIComponent(v.web));$('#upd').hidden=false;return}
   if(appVer&&v.apk&&cmpVer(v.apk,appVer)>0&&v.apkUrl&&/^https:\/\//.test(v.apkUrl)){
-   $('#updT').textContent='Новая версия приложения '+v.apk+'. Скачайте и установите поверх.';$('#updBtn').textContent='Скачать';$('#updBtn').onclick=()=>openUrl(v.apkUrl);$('#upd').hidden=false}
+   $('#updT').textContent='Нова версія застосунку '+v.apk+'. Завантажте та встановіть поверх.';$('#updBtn').textContent='Завантажити';$('#updBtn').onclick=()=>openUrl(v.apkUrl);$('#upd').hidden=false}
  }catch(e){}}
 (async()=>{try{if(Plug.App){const i=await Plug.App.getInfo();appVer=i.version}}catch(e){}renderStore();checkUpdates()})();
 setInterval(checkUpdates,30*60e3);
