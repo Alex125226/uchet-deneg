@@ -1,0 +1,11 @@
+{
+  "appId": "ua.moroz.dengi",
+  "appName": "Учёт денег",
+  "webDir": "www",
+  "server": {
+    "url": "https://alex125226.github.io/uchet-deneg/",
+    "errorPath": "offline.html",
+    "allowNavigation": ["alex125226.github.io", "fmpktiwswhgimzkargob.supabase.co"]
+  },
+  "android": { "backgroundColor": "#dff1f7" }
+}
