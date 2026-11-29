@@ -287,7 +287,7 @@ const limited=(p,days)=>{const any=$(p+"-from").value||$(p+"-to").value||$(p+"-q
 /* журнал */
 $("g-p").innerHTML='<option value="">Все точки</option>'+POINTS.map(p=>`<option value="${esc(p[0])}">${esc(PLABEL(p[0]))}</option>`).join("");
 const fillG=()=>{$("g-s").innerHTML='<option value="">Все поставщики</option>'+SUPS.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("")};fillG();
-["g-p","g-s","g-from","g-to"].forEach(id=>$(id).addEventListener("change",drawLog));$("g-q").addEventListener("input",drawLog);
+$("g-from").value=today;$("g-to").value=today;["g-p","g-s","g-from","g-to"].forEach(id=>$(id).addEventListener("change",drawLog));$("g-q").addEventListener("input",drawLog);
 function drawLog(){
  const p=$("g-p").value,s=$("g-s").value,q=$("g-q").value.trim();
  const L=E.filter(x=>(!p||x.p===p)&&(!s||x.s===s)&&inDates(x.d,"g")&&qMatch(q,[PLABEL(x.p),x.s,TYPES[x.t],x.m,dmy(x.d)],[x.v])).sort((a,b)=>b.d.localeCompare(a.d));
@@ -437,7 +437,7 @@ function drawWDay(){
  const LF=WDF?L.filter(x=>x.p===WDF):L;
  $("w-day-list").innerHTML=LF.length?LF.slice().reverse().map(wrow).join(""):'<p class="note">Записей'+(WDF?" по "+WDF:"")+' за этот день нет.</p>';
 }
-["wl-tt","wl-s","wl-q","wl-from","wl-to"].forEach(id=>$(id).addEventListener("input",drawWLog));["wl-from","wl-to"].forEach(id=>$(id).addEventListener("change",drawWLog));
+$("wl-from").value=today;$("wl-to").value=today;["wl-tt","wl-s","wl-q","wl-from","wl-to"].forEach(id=>$(id).addEventListener("input",drawWLog));["wl-from","wl-to"].forEach(id=>$(id).addEventListener("change",drawWLog));
 function drawWLog(){
  const t=$("wl-tt").value,s=$("wl-s").value,q=$("wl-q").value.trim();
  const L=W.filter(x=>(!t||x.p===t)&&(!s||x.s===s)&&inDates(x.d,"wl")&&qMatch(q,[x.p,x.s,x.c,dmy(x.d)],[x.a,x.r,x.o,x.g])).sort((a,b)=>b.d.localeCompare(a.d));
@@ -553,7 +553,7 @@ async function boot(){if(booting||!KEYC)return;booting=true;setStatus("Загр�
 $("l-go").addEventListener("click",()=>{const k=$("l-key").value.trim();if(k.length<20){$("l-err").textContent="Код слишком короткий";return}KEYC=k;$("l-err").textContent="";boot()});
 $("l-key").addEventListener("keydown",e=>{if(e.key==="Enter")$("l-go").click()});
 $("logout").addEventListener("click",()=>{try{localStorage.removeItem("oplata-key")}catch(e){}location.reload()});
-const APP_VER="2026-11-29.2";
+const APP_VER="2026-11-29.3";
 /* автообновление: если на сайте новая версия — перезагрузить страницу */
 async function checkVer(){try{const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"});const t=await r.text();const m=t.match(/APP_VER="([^"]+)"/);
  const busy=EDIT||["f-sum","w-sup","w-in","w-ret","w-pay","w-dbt","w-com"].some(id=>$(id).value);
