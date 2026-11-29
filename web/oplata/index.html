@@ -427,7 +427,7 @@ $("w-save").addEventListener("click",()=>{
  pushUndo("добавление «"+recs.map(x=>x.s).join(" + ")+"»",async()=>{for(const x of recs)await RQ.del("j",x.id)});
  resetNoPay();save2();["w-sup","w-in","w-ret","w-spis","w-pay","w-dbt","w-com"].forEach(id=>$(id).value="");$("w-sup").focus();toast("Сохранено: "+recs.map(x=>x.s).join(" + "));fillSups();drawW();
 });
-const wrow=x=>`<div class="it"><span class="tag t-in">${esc(x.p)}</span><span>${esc(x.s)}${x.c?`<span class="com">${esc(x.c)}</span>`:""}</span><span class="amt">${x.a?"+"+fmt(x.a):""}${x.r?`<span class="com">${/^списание$/i.test(x.s)?"спис":"возв"} ${fmt(x.r)}</span>`:""}${x.o?`<span class="com">опл ${fmt(x.o)}</span>`:""}${x.g?`<span class="com neg">долг ${fmt(x.g)}</span>`:""}</span><button class="x" data-wed="${esc(x.id)}" aria-label="Изменить">✎</button><button class="x" data-wdel="${esc(x.id)}" aria-label="Удалить">×</button></div>`;
+const wrow=x=>`<div class="it"><span class="tag t-in">${esc(x.p)}</span><span>${esc(x.s)}${x.c?`<span class="com">${esc(x.c)}</span>`:""}</span><span class="amt">${x.a?"+"+fmt(x.a):""}${x.r?`<span class="com">возв ${fmt(x.r)}</span>`:""}${x.o?`<span class="com">опл ${fmt(x.o)}</span>`:""}${x.g?`<span class="com neg">долг ${fmt(x.g)}</span>`:""}</span><button class="x" data-wed="${esc(x.id)}" aria-label="Изменить">✎</button><button class="x" data-wdel="${esc(x.id)}" aria-label="Удалить">×</button></div>`;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-wdel]");if(!b)return;const i=W.findIndex(x=>x.id===b.dataset.wdel);if(i<0)return;const del=W.splice(i,1)[0];pushUndo("удаление записи",()=>RQ.addJ(del));drawW();rpc("op_delete",{p_kind:"j",p_id:del.id}).catch(e=>{W.push(del);drawW();fail(e,"Удаление")});toast("Запись удалена")});
 const sumW=L=>L.reduce((t,x)=>(t.a+=x.a,t.r+=x.r,t.o+=x.o,t.g+=x.g,t),{a:0,r:0,o:0,g:0});
 let WDF="";
@@ -437,7 +437,7 @@ function drawWDay(){
  const d=$("w-date").value||today,L=W.filter(x=>x.d===d);
  $("w-day-f").innerHTML=["",...TT].map(t=>`<button type="button" data-k="${t}" class="${WDF===t?"on":""}">${t||"Все ТТ"}</button>`).join("");
  $("w-day-h").textContent="Итоги дня по ТТ · "+dmy(d);
- $("w-day-k").innerHTML=TT.map(t=>{const Lt=L.filter(x=>x.p===t),isSp=x=>/^списание$/i.test(x.s),o=sumW(Lt.filter(x=>!isSp(x))),spv=Lt.filter(isSp).reduce((q,x)=>q+x.r,0);o.o+=Lt.filter(isSp).reduce((q,x)=>q+x.o,0);return `<div class="kpi tt${WDF===t?" sel":""}" data-tt="${t}"><span>${t}</span><div class="big">${fmt(o.a)}</div><div class="sm">возврат ${fmt(o.r)}</div><div class="sm">списание ${fmt(spv)}</div><div class="sm">оплата ${fmt(o.o)}</div></div>`}).join("");
+ $("w-day-k").innerHTML=TT.map(t=>{const o=sumW(L.filter(x=>x.p===t));return `<div class="kpi tt${WDF===t?" sel":""}" data-tt="${t}"><span>${t}</span><div class="big">${fmt(o.a)}</div><div class="sm">возврат ${fmt(o.r)}</div><div class="sm">оплата ${fmt(o.o)}</div></div>`}).join("");
  const LF=WDF?L.filter(x=>x.p===WDF):L;
  $("w-day-list").innerHTML=LF.length?LF.slice().reverse().map(wrow).join(""):'<p class="note">Записей'+(WDF?" по "+WDF:"")+' за этот день нет.</p>';
 }
@@ -557,7 +557,7 @@ async function boot(){if(booting||!KEYC)return;booting=true;setStatus("Загр�
 $("l-go").addEventListener("click",()=>{const k=$("l-key").value.trim();if(k.length<20){$("l-err").textContent="Код слишком короткий";return}KEYC=k;$("l-err").textContent="";boot()});
 $("l-key").addEventListener("keydown",e=>{if(e.key==="Enter")$("l-go").click()});
 $("logout").addEventListener("click",()=>{try{localStorage.removeItem("oplata-key")}catch(e){}location.reload()});
-const APP_VER="2026-11-29.6";
+const APP_VER="2026-11-29.7";
 /* отключить автозаполнение браузера во всех полях (Chrome подставлял старые значения) */
 const noAuto=()=>document.querySelectorAll("input:not([type=date]):not([type=checkbox])").forEach(i=>{i.setAttribute("autocomplete","off");if(!i.name)i.name="f_"+(i.id||Math.random().toString(36).slice(2))+"_"+Date.now().toString(36)});
 noAuto();new MutationObserver(noAuto).observe(document.body,{childList:true,subtree:true});
