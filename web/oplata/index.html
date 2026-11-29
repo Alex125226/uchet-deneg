@@ -65,7 +65,7 @@ tr.reg td{background:var(--ice2);font-weight:600}
 .seg{display:inline-flex;background:#ffffff1a;border-radius:12px;padding:4px;margin-top:14px;gap:4px;flex-wrap:wrap}
 .seg button{background:none;border:0;color:#c8d6f0;font:600 14px Inter,sans-serif;padding:9px 14px;border-radius:9px;min-height:40px;cursor:pointer}
 .seg button.on{background:#fff;color:var(--head)}
-.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}@media(max-width:700px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 input.s2{font-size:22px}
 .kpis.k4{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
 .kpi.tt{cursor:pointer}.kpi.tt.sel{outline:2px solid var(--ice)}.kpi.tt .big{font-size:18px}.kpi.tt div.sm{font-size:13px;color:var(--mut)}
@@ -138,8 +138,9 @@ table.mx td.zero{color:var(--mut)}table.mx td.tt-tot{font-weight:700}table.mx th
   <div class="grid2"><div><label class="l" for="w-date">Дата</label><input type="date" id="w-date"></div>
   <div><label class="l" for="w-sup">Поставщик / статья</label><input id="w-sup" list="w-sups" placeholder="Начните вводить" autocomplete="off"><datalist id="w-sups"></datalist></div></div>
   <label class="l">ТТ</label><div class="chips" id="w-tt"></div>
-  <div class="grid3"><div><label class="l" for="w-in">Приход</label><input class="sum s2" id="w-in" inputmode="decimal" placeholder="0"></div>
+  <div class="grid4"><div><label class="l" for="w-in">Приход</label><input class="sum s2" id="w-in" inputmode="decimal" placeholder="0"></div>
   <div><label class="l" for="w-ret">Возврат</label><input class="sum s2" id="w-ret" inputmode="decimal" placeholder="0"></div>
+  <div><label class="l" for="w-spis">Списание</label><input class="sum s2" id="w-spis" inputmode="decimal" placeholder="0"></div>
   <div><label class="l" for="w-pay">Оплата</label><input class="sum s2" id="w-pay" inputmode="decimal" placeholder="0"></div></div>
   <div class="grid2"><div><label class="l" for="w-dbt">Долг (не оплачено)</label><input id="w-dbt" inputmode="decimal" placeholder="0"></div>
   <div><label class="l" for="w-com">Комментарий</label><input id="w-com" placeholder="бонус, за Уральскую…"></div></div>
@@ -410,18 +411,21 @@ $("w-tt").addEventListener("click",e=>{const b=e.target.closest("button");if(b){
 $("w-date").value=today;$("w-date").addEventListener("change",drawWDay);
 let NOPAY_OK=false;
 const resetNoPay=()=>{NOPAY_OK=false;$("w-nopay").hidden=true;$("w-save").textContent="Сохранить"};
-["w-in","w-pay","w-dbt","w-sup","w-com"].forEach(id=>$(id).addEventListener("input",resetNoPay));
+["w-in","w-pay","w-dbt","w-sup","w-com","w-spis"].forEach(id=>$(id).addEventListener("input",resetNoPay));
 $("w-save").addEventListener("click",()=>{
- const s=$("w-sup").value.trim(),a=num("w-in"),r=num("w-ret"),o=num("w-pay"),g=num("w-dbt");
- if(!s){$("w-sup").focus();toast("Укажите поставщика или статью");return}
- if(!(a||r||o||g)){$("w-in").focus();toast("Введите хотя бы одну сумму");return}
+ const s=$("w-sup").value.trim(),a=num("w-in"),r=num("w-ret"),o=num("w-pay"),g=num("w-dbt"),sp=num("w-spis"),main=!!(a||r||o||g);
+ if(!main&&!sp){$("w-in").focus();toast("Введите хотя бы одну сумму");return}
+ if(main&&!s){$("w-sup").focus();toast("Укажите поставщика или статью");return}
  /* приход без оплаты: нужен долг (кроме ПФ/Файно/Кондитерки, расходов и бонусов) */
  const exempt=EXP.has(s)||/^(пф|файно|кондитерка)/i.test(s)||/бонус/i.test($("w-com").value);
  if(a>0&&!o&&!g&&!exempt&&!NOPAY_OK){NOPAY_OK=true;$("w-nopay").hidden=false;$("w-save").textContent="Сохранить без долга";$("w-dbt").focus();return}
- if(!SUP2.includes(s)){SUP2=[...SUP2,s].sort((a,b)=>a.localeCompare(b,"ru"));saveSup2();drawSE2&&drawSE2()}
- const rec={id:uuid(),d:$("w-date").value||today,p:WT,s,a,r,o,g,c:$("w-com").value.trim()};W.push(rec);pushUndo("добавление «"+s+"»",()=>RQ.del("j",rec.id));
- rpc("op_add_journal",{p_id:rec.id,p_d:rec.d,p_p:rec.p,p_s:rec.s,p_a:a,p_r:r,p_o:o,p_g:g,p_c:rec.c}).catch(e=>{W=W.filter(x=>x!==rec);drawW();fail(e,"Запись")});
- resetNoPay();save2();["w-sup","w-in","w-ret","w-pay","w-dbt","w-com"].forEach(id=>$(id).value="");$("w-sup").focus();toast("Сохранено: "+s);fillSups();drawW();
+ if(main&&!SUP2.includes(s)){SUP2=[...SUP2,s].sort((a,b)=>a.localeCompare(b,"ru"));saveSup2();drawSE2&&drawSE2()}
+ const d=$("w-date").value||today,c=$("w-com").value.trim(),recs=[];
+ if(main)recs.push({id:uuid(),d,p:WT,s,a,r,o,g,c});
+ if(sp)recs.push({id:uuid(),d,p:WT,s:"списание",a:0,r:sp,o:0,g:0,c:main?"":c});
+ recs.forEach(rec=>{W.push(rec);RQ.addJ(rec).catch(e=>{W=W.filter(x=>x!==rec);drawW();fail(e,"Запись")})});
+ pushUndo("добавление «"+recs.map(x=>x.s).join(" + ")+"»",async()=>{for(const x of recs)await RQ.del("j",x.id)});
+ resetNoPay();save2();["w-sup","w-in","w-ret","w-spis","w-pay","w-dbt","w-com"].forEach(id=>$(id).value="");$("w-sup").focus();toast("Сохранено: "+recs.map(x=>x.s).join(" + "));fillSups();drawW();
 });
 const wrow=x=>`<div class="it"><span class="tag t-in">${esc(x.p)}</span><span>${esc(x.s)}${x.c?`<span class="com">${esc(x.c)}</span>`:""}</span><span class="amt">${x.a?"+"+fmt(x.a):""}${x.r?`<span class="com">возв ${fmt(x.r)}</span>`:""}${x.o?`<span class="com">опл ${fmt(x.o)}</span>`:""}${x.g?`<span class="com neg">долг ${fmt(x.g)}</span>`:""}</span><button class="x" data-wed="${esc(x.id)}" aria-label="Изменить">✎</button><button class="x" data-wdel="${esc(x.id)}" aria-label="Удалить">×</button></div>`;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-wdel]");if(!b)return;const i=W.findIndex(x=>x.id===b.dataset.wdel);if(i<0)return;const del=W.splice(i,1)[0];pushUndo("удаление записи",()=>RQ.addJ(del));drawW();rpc("op_delete",{p_kind:"j",p_id:del.id}).catch(e=>{W.push(del);drawW();fail(e,"Удаление")});toast("Запись удалена")});
@@ -553,10 +557,10 @@ async function boot(){if(booting||!KEYC)return;booting=true;setStatus("Загр�
 $("l-go").addEventListener("click",()=>{const k=$("l-key").value.trim();if(k.length<20){$("l-err").textContent="Код слишком короткий";return}KEYC=k;$("l-err").textContent="";boot()});
 $("l-key").addEventListener("keydown",e=>{if(e.key==="Enter")$("l-go").click()});
 $("logout").addEventListener("click",()=>{try{localStorage.removeItem("oplata-key")}catch(e){}location.reload()});
-const APP_VER="2026-11-29.3";
+const APP_VER="2026-11-29.4";
 /* автообновление: если на сайте новая версия — перезагрузить страницу */
 async function checkVer(){try{const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"});const t=await r.text();const m=t.match(/APP_VER="([^"]+)"/);
- const busy=EDIT||["f-sum","w-sup","w-in","w-ret","w-pay","w-dbt","w-com"].some(id=>$(id).value);
+ const busy=EDIT||["f-sum","w-sup","w-in","w-ret","w-spis","w-pay","w-dbt","w-com"].some(id=>$(id).value);
  if(m&&m[1]!==APP_VER&&!busy){toast("Обновление приложения…");setTimeout(()=>location.reload(),800)}}catch(e){}}
 setTimeout(checkVer,3000);setInterval(()=>{if(!document.hidden)checkVer()},120000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer()});
