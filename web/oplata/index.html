@@ -84,6 +84,7 @@ table.mx td.zero{color:var(--mut)}table.mx td.tt-tot{font-weight:700}table.mx th
 .list .x{width:34px;padding:0}
 .hr{display:flex;gap:8px;align-items:center}.rbtn:disabled{opacity:.35;cursor:default}.rbtn{background:#ffffff1f;color:#fff;border:0;border-radius:10px;width:44px;height:40px;font-size:20px;cursor:pointer}
 .pbtn{padding:6px 12px;min-height:36px;font-size:14px}
+input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px var(--card) inset}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(min-width:900px){nav{position:sticky;top:0;bottom:auto;max-width:1100px;margin:auto;border:0;border-bottom:1px solid var(--line);grid-template-columns:repeat(4,max-content)}nav button{padding:12px 20px;min-height:48px}nav button b{display:inline;margin-right:6px}body{padding-bottom:20px}.toast{bottom:30px}}
 @media(max-width:600px){table{font-size:13px}.brow{grid-template-columns:84px minmax(0,1fr) 84px}}
@@ -425,7 +426,7 @@ $("w-save").addEventListener("click",()=>{
  if(sp)recs.push({id:uuid(),d,p:WT,s:"списание",a:0,r:sp,o:0,g:0,c:main?"":c});
  recs.forEach(rec=>{W.push(rec);RQ.addJ(rec).catch(e=>{W=W.filter(x=>x!==rec);drawW();fail(e,"Запись")})});
  pushUndo("добавление «"+recs.map(x=>x.s).join(" + ")+"»",async()=>{for(const x of recs)await RQ.del("j",x.id)});
- resetNoPay();save2();["w-sup","w-in","w-ret","w-spis","w-pay","w-dbt","w-com"].forEach(id=>$(id).value="");$("w-sup").focus();toast("Сохранено: "+recs.map(x=>x.s).join(" + "));fillSups();drawW();
+ resetNoPay();save2();const clr=()=>["w-sup","w-in","w-ret","w-spis","w-pay","w-dbt","w-com"].forEach(id=>{$(id).value=""});clr();$("w-sup").focus();setTimeout(clr,150);setTimeout(clr,600);toast("Сохранено: "+recs.map(x=>x.s).join(" + "));fillSups();drawW();
 });
 const wrow=x=>`<div class="it"><span class="tag t-in">${esc(x.p)}</span><span>${esc(x.s)}${x.c?`<span class="com">${esc(x.c)}</span>`:""}</span><span class="amt">${x.a?"+"+fmt(x.a):""}${x.r?`<span class="com">возв ${fmt(x.r)}</span>`:""}${x.o?`<span class="com">опл ${fmt(x.o)}</span>`:""}${x.g?`<span class="com neg">долг ${fmt(x.g)}</span>`:""}</span><button class="x" data-wed="${esc(x.id)}" aria-label="Изменить">✎</button><button class="x" data-wdel="${esc(x.id)}" aria-label="Удалить">×</button></div>`;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-wdel]");if(!b)return;const i=W.findIndex(x=>x.id===b.dataset.wdel);if(i<0)return;const del=W.splice(i,1)[0];pushUndo("удаление записи",()=>RQ.addJ(del));drawW();rpc("op_delete",{p_kind:"j",p_id:del.id}).catch(e=>{W.push(del);drawW();fail(e,"Удаление")});toast("Запись удалена")});
@@ -557,7 +558,7 @@ async function boot(){if(booting||!KEYC)return;booting=true;setStatus("Загр�
 $("l-go").addEventListener("click",()=>{const k=$("l-key").value.trim();if(k.length<20){$("l-err").textContent="Код слишком короткий";return}KEYC=k;$("l-err").textContent="";boot()});
 $("l-key").addEventListener("keydown",e=>{if(e.key==="Enter")$("l-go").click()});
 $("logout").addEventListener("click",()=>{try{localStorage.removeItem("oplata-key")}catch(e){}location.reload()});
-const APP_VER="2026-11-29.7";
+const APP_VER="2026-11-29.8";
 /* отключить автозаполнение браузера во всех полях (Chrome подставлял старые значения) */
 const noAuto=()=>document.querySelectorAll("input:not([type=date]):not([type=checkbox])").forEach(i=>{i.setAttribute("autocomplete","off");if(!i.name)i.name="f_"+(i.id||Math.random().toString(36).slice(2))+"_"+Date.now().toString(36)});
 noAuto();new MutationObserver(noAuto).observe(document.body,{childList:true,subtree:true});
