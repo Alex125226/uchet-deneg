@@ -553,7 +553,13 @@ async function boot(){if(booting||!KEYC)return;booting=true;setStatus("Загр�
 $("l-go").addEventListener("click",()=>{const k=$("l-key").value.trim();if(k.length<20){$("l-err").textContent="Код слишком короткий";return}KEYC=k;$("l-err").textContent="";boot()});
 $("l-key").addEventListener("keydown",e=>{if(e.key==="Enter")$("l-go").click()});
 $("logout").addEventListener("click",()=>{try{localStorage.removeItem("oplata-key")}catch(e){}location.reload()});
-const APP_VER="2026-11-29.1";
+const APP_VER="2026-11-29.2";
+/* автообновление: если на сайте новая версия — перезагрузить страницу */
+async function checkVer(){try{const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"});const t=await r.text();const m=t.match(/APP_VER="([^"]+)"/);
+ const busy=EDIT||["f-sum","w-sup","w-in","w-ret","w-pay","w-dbt","w-com"].some(id=>$(id).value);
+ if(m&&m[1]!==APP_VER&&!busy){toast("Обновление приложения…");setTimeout(()=>location.reload(),800)}}catch(e){}}
+setTimeout(checkVer,3000);setInterval(()=>{if(!document.hidden)checkVer()},120000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&KEYC&&Date.now()-loadedAt>15000)boot()});
 setInterval(()=>{if(!document.hidden&&KEYC&&!EDIT&&Date.now()-loadedAt>25000)boot()},30000);
 $("refresh").addEventListener("click",()=>{if(KEYC)boot()});
