@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#06222e">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Облік грошей</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical pocket ledger, quick for one thumb
+   IDEA: a till receipt — the amount large like on a cash display
+   PICTURE: the entry form itself, month total on an ink band above it
+   COLOUR and TYPE: ice ground, ink band, hot pink accent; Space Grotesk numbers + Inter
+   LAYOUT: one column up to 560px, bottom tab bar */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--card:light-dark(#fff,#0d3343);--line:light-dark(#c3dde6,#1d4a5c);--mut:light-dark(#4a6873,#9cbcc7);--soft:light-dark(#eef8fb,#0a2b39);--acc:#ff2e7e;--band:light-dark(#06222e,#02151d);--bink:#dff1f7;--inc:light-dark(#0b8a5a,#3ccf8e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+.num{font-family:"Space Grotesk",Inter,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:560px;margin:0 auto}
+header{background:var(--band);color:var(--bink);padding:18px 16px 20px}
+header .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+h1{font:600 22px/1.1 "Space Grotesk",sans-serif;margin:0}
+h2{font:600 17px/1.2 "Space Grotesk",sans-serif;margin:0 0 6px}
+.big{font:600 clamp(34px,10vw,44px)/1.05 "Space Grotesk",sans-serif;margin-top:10px;white-space:nowrap}
+.sub{font-size:14px;opacity:.85}
+.meter{height:8px;border-radius:4px;background:rgba(223,241,247,.18);margin-top:12px;overflow:hidden}.meter i{display:block;height:100%;background:var(--acc)}
+main{padding:16px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px;border:1px solid var(--line)}
+.l{display:block;font-size:13px;color:var(--mut);margin:14px 0 6px;font-weight:500}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-height:46px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.amt{font:600 40px/1.1 "Space Grotesk",sans-serif;text-align:right;padding:8px 14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:8px 14px;font:500 15px Inter,sans-serif;min-height:42px;cursor:pointer}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip small{opacity:.6;margin-left:6px}
+.btn{display:block;width:100%;border:0;border-radius:14px;background:var(--acc);color:#fff;font:600 17px Inter,sans-serif;min-height:52px;cursor:pointer;margin-top:18px}
+.btn2{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;font:500 15px Inter,sans-serif;min-height:44px;padding:0 14px;cursor:pointer;white-space:nowrap}
+.flex{display:flex;gap:8px;align-items:center}.flex.sb{justify-content:space-between}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{background:none;border:0;color:var(--mut);font:500 12px Inter,sans-serif;min-height:60px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+nav button.on{color:var(--acc)}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.item .s{font:600 17px "Space Grotesk",sans-serif;text-align:right;white-space:nowrap}
+.item .m{font-size:13px;color:var(--mut)}
+.day{display:flex;justify-content:space-between;font-weight:600;margin-top:16px;padding-bottom:4px;font-size:14px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;margin:12px 0}
+.bar .t{height:10px;border-radius:5px;background:var(--soft);grid-column:1/-1;overflow:hidden}.bar .t i{display:block;height:100%;background:var(--ink)}
+.cols{display:flex;align-items:flex-end;gap:2px;height:140px;margin-top:12px;border-bottom:1px solid var(--line)}
+.cols i{flex:1;background:var(--ink);border-radius:3px 3px 0 0;min-height:2px}.cols i.mx{background:var(--acc)}
+.kpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.kpi b{display:block;font:600 22px "Space Grotesk",sans-serif;white-space:nowrap}.kpi span{font-size:13px;color:var(--mut)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));background:var(--band);color:var(--bink);padding:12px 16px;border-radius:12px;display:flex;gap:14px;align-items:center;z-index:9;width:max-content;max-width:92vw;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.toast button{background:none;border:0;color:var(--acc);font:600 15px Inter,sans-serif;cursor:pointer;min-height:36px}
+.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+.hide{display:none!important}
+.li{display:flex;gap:8px;align-items:center;padding:4px 0;border-top:1px solid var(--line)}.li span{flex:1}.li em{font-style:normal;color:var(--mut);font-size:13px}
+.x{background:none;border:0;color:var(--mut);font-size:22px;min-width:44px;min-height:44px;cursor:pointer}
+.empty{text-align:center;color:var(--mut);padding:20px 0}
+.edit{background:var(--acc);color:#fff;border-radius:8px;padding:2px 8px;font-size:13px}
+.tseg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--soft);padding:4px;border-radius:14px;margin-bottom:12px}
+.tseg button{border:0;background:none;color:var(--ink);font:600 15px Inter,sans-serif;min-height:42px;border-radius:10px;cursor:pointer}
+.tseg button.on[data-t=exp]{background:var(--acc);color:#fff}.tseg button.on[data-t=inc]{background:var(--inc);color:#fff}
+#saveBtn.inc{background:var(--inc)}
+.item .s.inc,.pos{color:var(--inc)}
+.cols .p{flex:1;display:flex;align-items:flex-end;gap:1px;height:100%}.cols .p i{flex:1;background:var(--ink);border-radius:2px 2px 0 0;min-height:1px}.cols .p i.ci{background:var(--inc)}
+.lg{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px;vertical-align:-1px}
+.auth{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;padding-top:calc(24px + env(safe-area-inset-top))}
+.auth[hidden],.upd[hidden]{display:none}
+.auth-box{width:100%;max-width:400px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px 20px}
+.auth-box h1{font:600 30px/1.1 "Space Grotesk",sans-serif;margin:0 0 6px}
+.err{color:#d6204f;font-size:14px;margin-top:10px;min-height:20px}
+.upd{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 8px);z-index:25;background:var(--acc);color:#fff;border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;font-size:14px;box-shadow:0 8px 24px #0004}
+.upd span{flex:1}.upd button{border:0;border-radius:10px;background:#fff;color:#06222e;font-weight:600;min-height:40px;padding:0 14px}
+header{padding-top:calc(18px + env(safe-area-inset-top))}
+@media (prefers-reduced-motion:no-preference){.toast{animation:up .2s ease}@keyframes up{from{opacity:0;transform:translate(-50%,10px)}}}
+</style></head><body>
+<header><div class="wrap">
+ <div class="row"><h1>Облік грошей</h1><span class="sub" id="hMonth"></span></div>
+ <div class="big num" id="hTotal">0 ₴</div>
+ <div class="sub" id="hSub"></div>
+ <div class="sub" id="hSub2"></div>
+ <div class="meter hide" id="hMeter"><i></i></div>
+</div></header>
+<main class="wrap">
+<section id="v-add">
+ <form class="card" id="form" autocomplete="off">
+  <div class="tseg" id="tseg"><button type="button" data-t="exp">Витрата</button><button type="button" data-t="inc">Надходження</button></div>
+  <div class="flex sb"><label class="l" for="amt" style="margin-top:0">Сума, ₴</label><span id="editTag" class="edit hide">Редагування</span></div>
+  <input id="amt" class="amt num" inputmode="decimal" placeholder="0">
+  <label class="l" for="date">Дата</label>
+  <div class="flex"><button type="button" class="chip" data-d="0">Сьогодні</button><input type="date" id="date" style="flex:1"></div>
+  <label class="l" for="catIn">Категорія</label>
+  <div class="flex"><input id="catIn" placeholder="Зі списку або вручну"><button type="button" class="btn2" id="catAdd">До списку</button></div>
+  <div class="chips" id="cats" style="margin-top:10px"></div>
+  <button class="btn" type="submit" id="saveBtn">Записати</button>
+  <div class="g2 hide" id="editBtns" style="margin-top:10px"><button type="button" class="btn2" id="cancelEdit">Скасувати</button><button type="button" class="btn2" id="delBtn">Видалити</button></div>
+ </form>
+</section>
+
+<div class="card hide" id="filters">
+ <div class="g2"><select id="per"><option value="month">Цей місяць</option><option value="prev">Минулий місяць</option><option value="week">Цей тиждень</option><option value="today">Сьогодні</option><option value="all">Весь час</option><option value="custom">Свій період</option></select>
+ <select id="ftype"><option value="">Усі операції</option><option value="exp">Тільки витрати</option><option value="inc">Тільки надходження</option></select></div>
+ <select id="fcat" style="margin-top:8px"></select>
+ <div class="g2 hide" id="custom" style="margin-top:8px"><input type="date" id="from"><input type="date" id="to"></div>
+</div>
+
+<section id="v-list" class="hide">
+ <div class="card">
+  <div class="kpi" id="lKpi"></div>
+  <div class="g2" style="margin-top:12px"><button class="btn2" id="xlsList">Вивантажити в Excel</button><button class="btn2" id="copyList">Копіювати таблицю</button></div>
+  <div id="list"></div>
+ </div>
+</section>
+
+<section id="v-stats" class="hide">
+ <div class="card"><div class="kpi" id="kpi"></div></div>
+ <div class="card"><h2 id="dynT">По днях</h2><p class="note" style="margin:0"><span class="lg" style="background:var(--inc);margin-left:0"></span>надходження<span class="lg" style="background:var(--ink)"></span>витрати</p><div class="cols" id="cols"></div><div class="flex sb note" id="colsLbl"></div></div>
+ <div class="card"><h2>Витрати за категоріями</h2><div id="byCat"></div></div>
+ <div class="card"><h2>Надходження за категоріями</h2><div id="byCatI"></div></div>
+</section>
+
+<section id="v-exp" class="hide">
+ <div class="card" id="expCard"><h2>Вивантаження в Excel</h2>
+  <div class="chips" id="expPre"><button class="chip" data-e="today">Сьогодні</button><button class="chip" data-e="week">Тиждень</button><button class="chip" data-e="month">Цей місяць</button><button class="chip" data-e="prev">Минулий місяць</button><button class="chip" data-e="all">Весь час</button></div>
+  <div class="g2" style="margin-top:10px"><label><span class="l" style="margin-top:0">З дати</span><input type="date" id="eFrom"></label><label><span class="l" style="margin-top:0">По дату</span><input type="date" id="eTo"></label></div>
+  <span class="l">Що вивантажити</span>
+  <div class="chips" id="eType"><button class="chip on" data-x="">Все</button><button class="chip" data-x="exp">Витрати</button><button class="chip" data-x="inc">Надходження</button></div>
+  <p class="note num" id="ePrev"></p>
+  <button class="btn" id="eXls" style="margin-top:12px">Завантажити Excel за період</button>
+  <button class="btn2" id="eCopy" style="width:100%;margin-top:8px">Копіювати таблицю за період</button>
+  <p class="note">У файлі 3 аркуші: Операції (по датах, надходження і витрати окремими колонками, підсумки та залишок), Підсумки за категоріями, По днях.</p>
+ </div>
+</section>
+<section id="v-set" class="hide">
+ <div class="card"><h2>Бюджет витрат на місяць</h2><input id="budget" inputmode="decimal" class="num" placeholder="Не задано"><p class="note">Смужка вгорі покаже, скільки з бюджету вже витрачено.</p></div>
+ <div class="card"><h2>Категорії витрат</h2><div id="catList" data-k="cats"></div><div class="flex" style="margin-top:8px"><input id="newCat" placeholder="Нова категорія"><button class="btn2" id="addCat">Додати</button></div></div>
+ <div class="card"><h2>Категорії надходжень</h2><div id="catListI" data-k="incCats"></div><div class="flex" style="margin-top:8px"><input id="newCatI" placeholder="Нова категорія"><button class="btn2" id="addCatI">Додати</button></div></div>
+ <div class="card"><h2>Код відновлення</h2><p class="note" style="margin-top:0">Записи зберігаються на сервері під цим кодом. Збережіть його: він потрібен, щоб повернути записи після перевстановлення застосунку або на іншому телефоні.</p>
+  <div class="amt num" id="keyShow" style="font-size:22px;text-align:center;padding:12px;background:var(--soft);border-radius:12px;margin-top:10px;user-select:all;letter-spacing:.04em"></div>
+  <button class="btn2" id="keyCopy" style="width:100%;margin-top:8px">Скопіювати код</button>
+  <label class="l" for="keyIn">Відновити записи за кодом</label>
+  <div class="flex"><input id="keyIn" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" autocapitalize="characters"><button class="btn2" id="keyUse">Відновити</button></div>
+  <p class="note" id="store"></p><p class="note" id="verInfo"></p></div>
+</section>
+</main>
+
+<nav>
+ <button data-v="add" class="on"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Додати</button>
+ <button data-v="list"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h0M4 12h0M4 18h0"/></svg>Список</button>
+ <button data-v="stats"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Підсумки</button>
+ <button data-v="exp"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Excel</button>
+ <button data-v="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Налаштування</button>
+</nav>
+<div class="upd" id="upd" hidden><span id="updT"></span><button id="updBtn">Оновити</button></div>
+<div id="toast" class="toast hide"><span id="tMsg"></span><button id="tAct" class="hide"></button></div>
+<script src="supabase.js?v=1.36"></script>
+<script src="xlsx.full.min.js" defer></script>
+<script>
+{
+const WEB_VER='1.36';
+const SB_URL='https://fmpktiwswhgimzkargob.supabase.co',SB_KEY='sb_publishable_ZSAHvaUbBuiC9D2jvCJq3A_K42XZBcS';
+const Cap=window.Capacitor,Plug=Cap&&Cap.Plugins||{};
+const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+const shift=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return ymd(d)};
+const dmy=s=>s.slice(8,10)+'.'+s.slice(5,7)+'.'+s.slice(0,4);
+const fmt=n=>(Math.round(n*100)/100).toLocaleString('uk-UA',{maximumFractionDigits:2})+' ₴';
+const sfmt=n=>(n>0?'+':n<0?'−':'')+fmt(Math.abs(n));
+const T=x=>x.type==='inc'?'inc':'exp';
+const sum=a=>a.reduce((s,x)=>s+(+x.amount||0),0);
+const inc=a=>sum(a.filter(x=>T(x)==='inc')),exp=a=>sum(a.filter(x=>T(x)==='exp'));
+const MON=['Січень','Лютий','Березень','Квітень','Травень','Червень','Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'];
+const MONR=['січень','лютий','березень','квітень','травень','червень','липень','серпень','вересень','жовтень','листопад','грудень'];
+const WD=['нд','пн','вт','ср','чт','пт','сб'];
+const wd=s=>WD[new Date(s+'T12:00').getDay()];
+const DEF={cats:['Продукти','Пальне','Транспорт','Господарські товари','Зв’язок','Оренда','Зарплата','Ремонт','Інше'],incCats:['Виторг','Зарплата','Повернення боргу','Переказ','Інше'],budget:0};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const mergeS=s=>{const o=Object.assign(clone(DEF),s||{});if(!Array.isArray(o.incCats))o.incCats=clone(DEF.incCats);return o};
+let items=[],settings=clone(DEF),eType='',ready=false;
+const LS='dengi_cache_v1';
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify({k:KEY,items,settings}))}catch(e){}};
+const errMsg=()=>'Немає зв’язку з сервером — запис не збережено';
+const catsOf=t=>t==='inc'?settings.incCats:settings.cats;
+
+/* ---------- toast ---------- */
+let tt;
+function toast(msg,act,fn){$('#tMsg').textContent=msg;const b=$('#tAct');b.classList.toggle('hide',!act);b.textContent=act||'';b.onclick=()=>{fn&&fn();$('#toast').classList.add('hide')};$('#toast').classList.remove('hide');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.add('hide'),act?6000:2500)}
+
+/* ---------- storage (Supabase, без входу — за кодом пристрою) ---------- */
+const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const normKey=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/[IO01]/g,'');
+function genKey(){const a=new Uint8Array(20);crypto.getRandomValues(a);return Array.from(a,b=>ABC[b&31]).join('')}
+const showKey=k=>k.match(/.{1,4}/g).join('-');
+let KEY=(()=>{let k='';try{k=normKey(localStorage.getItem('dengi-key'))}catch(e){}if(k.length<20){k=genKey();try{localStorage.setItem('dengi-key',k)}catch(e){}}return k})();
+const fromRow=r=>({id:r.id,type:r.type,date:r.op_date,amount:+r.amount,cat:r.category,created:Date.parse(r.created_at)||0});
+async function loadAll(){
+ const{data,error}=await sb.rpc('fin_load',{p_key:KEY});if(error)throw error;
+ items=(data&&data.ops||[]).map(fromRow);
+ const s=data&&data.settings;
+ if(s)settings=mergeS({cats:s.exp_cats,incCats:s.inc_cats,budget:+s.budget||0});
+ else{settings=clone(DEF);await sb.rpc('fin_save_settings',{p_key:KEY,p_exp:settings.cats,p_inc:settings.incCats,p_budget:0})}
+ saveLocal()}
+function persist(it,prev){saveLocal();sb.rpc('fin_upsert',{p_key:KEY,p_id:it.id,p_type:it.type,p_date:it.date,p_amount:it.amount,p_cat:it.cat}).then(({error})=>{if(error){toast(errMsg());if(prev){const i=items.findIndex(x=>x.id===it.id);if(i>=0)items[i]=prev}else items=items.filter(x=>x.id!==it.id);saveLocal();renderAll()}})}
+function removeRemote(id,it){saveLocal();sb.rpc('fin_delete',{p_key:KEY,p_id:id}).then(({error})=>{if(error){toast('Немає зв’язку — запис не видалено');items.push(it);saveLocal();renderAll()}})}
+let st;
+function saveSettings(){saveLocal();clearTimeout(st);st=setTimeout(async()=>{const{error}=await sb.rpc('fin_save_settings',{p_key:KEY,p_exp:settings.cats,p_inc:settings.incCats,p_budget:settings.budget||0});if(error)toast('Немає зв’язку — налаштування не збережено')},500)}
+
+/* ---------- form ---------- */
+let cur={id:null,type:'exp',date:today(),cat:'',pay:'Готівка',created:0};
+function fillForm(){
+ $('#date').value=cur.date;
+ document.querySelectorAll('[data-d]').forEach(b=>b.classList.toggle('on',shift(today(),+b.dataset.d)===cur.date));
+ document.querySelectorAll('#tseg [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===cur.type));
+ const i=cur.type==='inc';
+ $('#saveBtn').classList.toggle('inc',i);
+ $('#editTag').classList.toggle('hide',!cur.id);$('#editBtns').classList.toggle('hide',!cur.id);
+ $('#saveBtn').textContent=(cur.id?'Зберегти ':'Записати ')+(i?'надходження':'витрата');
+ $('#catIn').value=cur.cat;renderCats();
+}
+function resetForm(){cur={id:null,type:cur.type,date:cur.id?today():cur.date,cat:'',pay:cur.pay,created:0};$('#amt').value='';fillForm()}
+function editItem(id){const it=items.find(x=>x.id===id);if(!it)return;cur={id:it.id,type:T(it),date:it.date,cat:it.cat,pay:it.pay||'Готівка',created:it.created||0};$('#amt').value=String(it.amount).replace('.',',');fillForm();show('add');window.scrollTo(0,0)}
+function renderCats(){const L=catsOf(cur.type),q=$('#catIn').value.trim().toLowerCase(),ex=L.some(c=>c.toLowerCase()===q);
+ const list=L.filter(c=>!q||ex||c.toLowerCase().includes(q));
+ $('#cats').innerHTML=list.map(c=>`<button type="button" class="chip${c.toLowerCase()===q?' on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')||'<span class="note">Нова категорія. «До списку» — зберегти її на наступні рази</span>';
+ $('#catAdd').classList.toggle('hide',!q||ex)}
+function normCat(v,t){v=v.trim();return catsOf(t).find(c=>c.toLowerCase()===v.toLowerCase())||v}
+const newId=()=>(crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,()=>(Math.random()*16|0).toString(16)));
+function save(){
+ const a=parseFloat(($('#amt').value||'').replace(/\s/g,'').replace(',','.'));
+ if(!(a>0)){toast('Введіть суму');$('#amt').focus();return}
+ const editing=!!cur.id;
+ const prev=cur.id?items.find(x=>x.id===cur.id):null;
+ const it={id:cur.id||newId(),type:cur.type,date:$('#date').value||today(),amount:Math.round(a*100)/100,cat:normCat($('#catIn').value,cur.type)||'Інше',created:cur.created||Date.now()};
+ const i=items.findIndex(x=>x.id===it.id);if(i>=0)items[i]=it;else items.push(it);
+ persist(it,prev);toast(editing?'Зміни збережено':(it.type==='inc'?'Надходження: +':'Витрата: −')+fmt(it.amount));resetForm();renderAll();
+ if(editing)show('list');else $('#amt').focus();
+}
+function del(id){const it=items.find(x=>x.id===id);if(!it)return;items=items.filter(x=>x.id!==id);removeRemote(id,it);resetForm();renderAll();
+ toast('Видалено: '+fmt(it.amount),'Скасувати',()=>{items.push(it);persist(it,null);renderAll()})}
+
+/* ---------- filters ---------- */
+function range(){const t=today(),d=new Date(),p=$('#per').value;
+ if(p==='today')return[t,t];
+ if(p==='week'){const k=(d.getDay()+6)%7;const a=shift(t,-k);return[a,shift(a,6)]}
+ if(p==='prev'){const a=new Date(d.getFullYear(),d.getMonth()-1,1),b=new Date(d.getFullYear(),d.getMonth(),0);return[ymd(a),ymd(b)]}
+ if(p==='all')return['0000-00-00','9999-12-31'];
+ if(p==='custom')return[$('#from').value||'0000-00-00',$('#to').value||'9999-12-31'];
+ return[ymd(new Date(d.getFullYear(),d.getMonth(),1)),ymd(new Date(d.getFullYear(),d.getMonth()+1,0))]}
+function filtered(){const[a,b]=range(),c=$('#fcat').value,ty=$('#ftype').value;
+ return items.filter(x=>x.date>=a&&x.date<=b&&(!c||x.cat===c)&&(!ty||T(x)===ty)).sort((x,y)=>y.date.localeCompare(x.date)||(y.created||0)-(x.created||0))}
+function perLabel(){const[a,b]=range();return $('#per').value==='all'?'весь_час':dmy(a)+'-'+dmy(b)}
+
+/* ---------- render ---------- */
+function itemsHTML(arr,group){
+ if(!arr.length)return'<div class="empty">Записів немає</div>';
+ let h='',last='';
+ arr.forEach(x=>{
+  if(group&&x.date!==last){last=x.date;const d=arr.filter(y=>y.date===x.date);h+=`<div class="day"><span>${wd(x.date)}, ${dmy(x.date)}</span><span class="num">${sfmt(inc(d)-exp(d))}</span></div>`}
+  const i=T(x)==='inc';
+  h+=`<div class="item" data-id="${esc(x.id)}"><div>${esc(x.cat)}<div class="m">${i?'Надходження':'Витрата'}</div></div><div class="s${i?' inc':''}">${i?'+':'−'}${fmt(x.amount)}</div></div>`});
+ return h}
+function kpi(a){const i=inc(a),e=exp(a);return`<div><b class="pos">+${fmt(i)}</b><span>Надійшло</span></div><div><b>−${fmt(e)}</b><span>Витрачено</span></div><div><b>${sfmt(i-e)}</b><span>Залишок за період</span></div><div><b>${a.length}</b><span>Записів</span></div>`}
+function renderHeader(){const d=new Date(),m=ymd(d).slice(0,7),mi=items.filter(x=>x.date.startsWith(m)),ti=inc(mi),te=exp(mi),td=items.filter(x=>x.date===today());
+ $('#hMonth').textContent=MON[d.getMonth()]+' '+d.getFullYear();$('#hTotal').textContent=sfmt(ti-te);
+ $('#hSub').textContent='Залишок за '+MONR[d.getMonth()]+': надійшло +'+fmt(ti)+', витрачено −'+fmt(te);
+ const b=+settings.budget||0;let s='Сьогодні: +'+fmt(inc(td))+' / −'+fmt(exp(td));
+ if(b){const left=b-te;s+=' · бюджет: '+(left>=0?'залишилось '+fmt(left):'перевитрата '+fmt(-left));$('#hMeter i').style.width=Math.min(100,te/b*100)+'%'}
+ $('#hMeter').classList.toggle('hide',!b);$('#hSub2').textContent=s}
+function renderList(){const a=filtered();$('#lKpi').innerHTML=kpi(a);$('#list').innerHTML=itemsHTML(a,true)}
+function bars(groups,total){return groups.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><span class="num">${fmt(v)} · ${total?Math.round(v/total*100):0}%</span><div class="t"><i style="width:${total?v/total*100:0}%"></i></div></div>`).join('')||'<div class="empty">Немає даних</div>'}
+function groupBy(a,f){const m={};a.forEach(x=>{const k=f(x);m[k]=(m[k]||0)+(+x.amount||0)});return Object.entries(m).sort((x,y)=>y[1]-x[1])}
+function renderStats(){
+ const a=filtered(),ae=a.filter(x=>T(x)==='exp'),ai=a.filter(x=>T(x)==='inc');
+ $('#kpi').innerHTML=kpi(a);
+ $('#byCat').innerHTML=bars(groupBy(ae,x=>x.cat),sum(ae));
+ $('#byCatI').innerHTML=bars(groupBy(ai,x=>x.cat),sum(ai));
+ let[s,e]=range();if(a.length){const ds=a.map(x=>x.date).sort();if(s<ds[0])s=ds[0];if(e>today()&&ds[ds.length-1]<=today())e=today();if(e>ds[ds.length-1]&&e>today())e=ds[ds.length-1]}
+ const span=a.length?(new Date(e+'T12:00')-new Date(s+'T12:00'))/864e5+1:0,byMonth=span>62;
+ const keys=[];if(a.length){let k=s;if(byMonth){k=s.slice(0,7);while(k<=e.slice(0,7)){keys.push(k);const[y,m]=k.split('-').map(Number);k=m===12?(y+1)+'-01':y+'-'+pad(m+1)}}else{while(k<=e){keys.push(k);k=shift(k,1)}}}
+ const mi={},me={};a.forEach(x=>{const k=byMonth?x.date.slice(0,7):x.date,m=T(x)==='inc'?mi:me;m[k]=(m[k]||0)+x.amount});
+ const vmax=Math.max(0,...keys.map(k=>Math.max(mi[k]||0,me[k]||0)));const hp=v=>vmax?(v||0)/vmax*100:0;
+ $('#dynT').textContent=byMonth?'По місяцях':'По днях';
+ $('#cols').innerHTML=keys.map(k=>`<div class="p" title="${k}"><i class="ci" style="height:${hp(mi[k])}%"></i><i style="height:${hp(me[k])}%"></i></div>`).join('');
+ const lb=k=>byMonth?MON[+k.slice(5,7)-1].slice(0,3)+' '+k.slice(2,4):dmy(k).slice(0,5);
+ $('#colsLbl').innerHTML=keys.length?`<span>${lb(keys[0])}</span><span>макс. ${fmt(vmax)}</span><span>${lb(keys[keys.length-1])}</span>`:'<span>Немає даних</span>'}
+function catListHTML(L,k){return L.map((c,i)=>`<div class="li"><span>${esc(c)}</span><button class="x" data-rc="${i}" data-k="${k}" aria-label="Видалити">×</button></div>`).join('')}
+function renderSettings(){
+ if(document.activeElement!==$('#budget'))$('#budget').value=settings.budget||'';
+ $('#catList').innerHTML=catListHTML(settings.cats,'cats');$('#catListI').innerHTML=catListHTML(settings.incCats,'incCats');
+ const ty=$('#ftype').value,all=[...new Set(ty==='inc'?settings.incCats:ty==='exp'?settings.cats:[...settings.cats,...settings.incCats])];
+ const fv=$('#fcat').value;$('#fcat').innerHTML='<option value="">Усі категорії</option>'+all.map(c=>`<option>${esc(c)}</option>`).join('');$('#fcat').value=all.includes(fv)?fv:'';
+ renderStore()}
+function renderStore(){$('#keyShow').textContent=showKey(KEY);$('#store').textContent='Записи бачите тільки ви. Вхід не потрібен.';$('#verInfo').textContent='Версія інтерфейсу '+WEB_VER+(appVer?' · застосунок '+appVer:'')}
+function renderAll(){renderExp();renderHeader();renderCats();renderSettings();renderList();renderStats()}
+
+/* ---------- export ---------- */
+function rowsOf(arr){return[...arr].sort((x,y)=>x.date.localeCompare(y.date)||(x.created||0)-(y.created||0))}
+async function exportXlsx(arr,label){
+ if(!arr.length){toast('Немає записів за період');return}
+ if(!window.XLSX){toast('Excel-модуль не завантажився — перевірте інтернет');return}
+ const X=XLSX,serial=s=>{const[y,m,d]=s.split('-').map(Number);return(Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/864e5};
+ const money=v=>({t:'n',v:Math.round(v*100)/100,z:'#,##0.00'}),M='#,##0.00',ti=inc(arr),te=exp(arr);
+ const dt=s=>({t:'n',v:serial(s),z:'dd.mm.yyyy'});
+ /* Операції */
+ const r=[['Дата','День','Тип','Категорія','Надходження, ₴','Витрата, ₴']];
+ rowsOf(arr).forEach(x=>{const i=T(x)==='inc';r.push([dt(x.date),wd(x.date),i?'Надходження':'Витрата',x.cat,i?money(x.amount):'',i?'':money(x.amount)])});
+ const n=r.length;
+ r.push(['','','','Разом',{t:'n',f:`SUM(E2:E${n})`,v:ti,z:M},{t:'n',f:`SUM(F2:F${n})`,v:te,z:M}]);
+ r.push(['','','','Залишок',{t:'n',f:`E${n+1}-F${n+1}`,v:ti-te,z:M},'']);
+ const ws=X.utils.aoa_to_sheet(r);ws['!cols']=[{wch:12},{wch:5},{wch:13},{wch:20},{wch:15},{wch:13}];ws['!autofilter']={ref:'A1:F'+n};
+ const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Операції');
+ /* Підсумки за категоріями */
+ const t2=[['Надійшло, ₴',money(ti)],['Витрачено, ₴',money(te)],['Залишок, ₴',money(ti-te)],[]];
+ [['inc','Надходження'],['exp','Витрати']].forEach(([k,name])=>{const a=arr.filter(x=>T(x)===k),tot=sum(a);if(!a.length)return;
+  t2.push([name+' за категоріями','Сума, ₴','Частка','Кількість']);
+  groupBy(a,x=>x.cat).forEach(([c,v])=>t2.push([c,money(v),{t:'n',v:tot?v/tot:0,z:'0.0%'},a.filter(x=>x.cat===c).length]));
+  t2.push(['Разом',money(tot),{t:'n',v:1,z:'0.0%'},a.length],[])});
+ const s2=X.utils.aoa_to_sheet(t2);s2['!cols']=[{wch:28},{wch:14},{wch:8},{wch:9}];X.utils.book_append_sheet(wb,s2,'Підсумки');
+ /* По днях */
+ const days=[...new Set(arr.map(x=>x.date))].sort(),t3=[['Дата','День','Надходження, ₴','Витрата, ₴','Сальдо, ₴']];
+ days.forEach(k=>{const d=arr.filter(x=>x.date===k),i=inc(d),e=exp(d);t3.push([dt(k),wd(k),money(i),money(e),money(i-e)])});
+ const s3=X.utils.aoa_to_sheet(t3);s3['!cols']=[{wch:12},{wch:5},{wch:15},{wch:13},{wch:13}];X.utils.book_append_sheet(wb,s3,'По днях');
+ const buf=X.write(wb,{bookType:'xlsx',type:'array'}),fn='Рух_грошей_'+label+'.xlsx';
+ await saveFile(fn,buf);}
+function b64(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+async function saveFile(fn,buf){
+ const FS=Plug.Filesystem,SH=Plug.Share;
+ if(FS&&SH){try{
+  const r=await FS.writeFile({path:fn,data:b64(buf),directory:'CACHE'});
+  await SH.share({title:fn,dialogTitle:'Зберегти або надіслати Excel',files:[r.uri]}).catch(e=>{if(!/cancel/i.test(e&&e.message||''))throw e});return
+ }catch(e){toast('Не вдалося зберегти файл');return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Файл завантажено')}
+async function copyTable(arr){
+ if(!arr.length){toast('Немає записів');return}
+ const n=v=>String(v).replace('.',',');
+ const t=['Дата\tТип\tКатегорія\tНадходження\tВитрата'].concat(rowsOf(arr).map(x=>{const i=T(x)==='inc';return[dmy(x.date),i?'Надходження':'Витрата',x.cat,i?n(x.amount):'',i?'':n(x.amount)].join('\t')})).join('\n');
+ try{await navigator.clipboard.writeText(t);toast('Скопійовано — вставте в Excel')}catch(e){toast('Не вдалося скопіювати')}}
+
+/* ---------- export tab ---------- */
+function presetRange(p){const t=today(),d=new Date();
+ if(p==='today')return[t,t];
+ if(p==='week'){const a=shift(t,-((d.getDay()+6)%7));return[a,t]}
+ if(p==='prev')return[ymd(new Date(d.getFullYear(),d.getMonth()-1,1)),ymd(new Date(d.getFullYear(),d.getMonth(),0))];
+ if(p==='all'){const ds=items.map(x=>x.date).sort();return ds.length?[ds[0],ds[ds.length-1]]:[t,t]}
+ return[ymd(new Date(d.getFullYear(),d.getMonth(),1)),t]}
+function expItems(){let a=$('#eFrom').value||'0000-00-00',b=$('#eTo').value||'9999-12-31';if(a>b)[a,b]=[b,a];return items.filter(x=>x.date>=a&&x.date<=b&&(!eType||T(x)===eType))}
+function renderExp(){
+ const a=$('#eFrom').value,b=$('#eTo').value;
+ document.querySelectorAll('[data-e]').forEach(c=>{const[x,y]=presetRange(c.dataset.e);c.classList.toggle('on',x===a&&y===b)});
+ document.querySelectorAll('[data-x]').forEach(c=>c.classList.toggle('on',c.dataset.x===eType));
+ const e=expItems();$('#ePrev').textContent=(a&&b&&a>b?'Дати поміняно місцями. ':'')+'За період: '+e.length+' зап. · надійшло +'+fmt(inc(e))+' · витрачено −'+fmt(exp(e))+' · залишок '+sfmt(inc(e)-exp(e))}
+
+/* ---------- navigation ---------- */
+function show(v){['add','list','stats','exp','set'].forEach(k=>$('#v-'+k).classList.toggle('hide',k!==v));$('#filters').classList.toggle('hide',v!=='list'&&v!=='stats');
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ const f=$('#filters');if(v==='list')$('#v-list').before(f);if(v==='stats')$('#v-stats').before(f)}
+
+/* ---------- events ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{show(b.dataset.v);window.scrollTo(0,0)});
+$('#form').addEventListener('submit',e=>{e.preventDefault();save()});
+$('#tseg').onclick=e=>{const b=e.target.closest('[data-t]');if(!b||b.dataset.t===cur.type)return;cur.type=b.dataset.t;if(!catsOf(cur.type).includes(cur.cat))cur.cat='';fillForm()};
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{cur.date=shift(today(),+b.dataset.d);fillForm()});
+$('#date').onchange=()=>{cur.date=$('#date').value||today();fillForm()};
+$('#cats').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const v=$('#catIn').value===b.dataset.c?'':b.dataset.c;$('#catIn').value=v;cur.cat=v;renderCats()};
+$('#catIn').oninput=()=>{cur.cat=$('#catIn').value;renderCats()};
+$('#catAdd').onclick=()=>{const v=$('#catIn').value.trim(),L=catsOf(cur.type);if(!v||L.some(c=>c.toLowerCase()===v.toLowerCase()))return;L.push(v);saveSettings();renderAll();toast('Категорію додано до списку')};
+$('#cancelEdit').onclick=()=>{resetForm();show('list')};
+$('#delBtn').onclick=()=>{const id=cur.id;del(id);show('list')};
+const onItem=e=>{const r=e.target.closest('[data-id]');if(r)editItem(r.dataset.id)};
+$('#list').onclick=onItem;
+['#per','#fcat','#from','#to','#ftype'].forEach(s=>$(s).onchange=()=>{$('#custom').classList.toggle('hide',$('#per').value!=='custom');renderSettings();renderList();renderStats()});
+$('#xlsList').onclick=()=>exportXlsx(filtered(),perLabel());
+$('#copyList').onclick=()=>copyTable(filtered());
+$('#budget').onchange=()=>{const v=parseFloat(($('#budget').value||'').replace(/\s/g,'').replace(',','.'));settings.budget=v>0?v:0;saveSettings();renderHeader()};
+const addCat=(inp,k)=>{const v=$(inp).value.trim();if(!v||settings[k].some(c=>c.toLowerCase()===v.toLowerCase()))return;settings[k].push(v);$(inp).value='';saveSettings();renderAll()};
+$('#addCat').onclick=()=>addCat('#newCat','cats');$('#addCatI').onclick=()=>addCat('#newCatI','incCats');
+const rmCat=e=>{const b=e.target.closest('[data-rc]');if(!b)return;const k=b.dataset.k,i=+b.dataset.rc,c=settings[k][i];settings[k].splice(i,1);saveSettings();renderAll();toast('Категорію видалено','Скасувати',()=>{settings[k].splice(i,0,c);saveSettings();renderAll()})};
+$('#catList').onclick=rmCat;$('#catListI').onclick=rmCat;
+$('#expPre').onclick=ev=>{const c=ev.target.closest('[data-e]');if(!c)return;const[a,b]=presetRange(c.dataset.e);$('#eFrom').value=a;$('#eTo').value=b;renderExp()};
+$('#eType').onclick=ev=>{const c=ev.target.closest('[data-x]');if(!c)return;eType=c.dataset.x;renderExp()};
+$('#eFrom').onchange=renderExp;$('#eTo').onchange=renderExp;
+$('#eXls').onclick=()=>{let a=$('#eFrom').value,b=$('#eTo').value;if(a&&b&&a>b)[a,b]=[b,a];exportXlsx(expItems(),(eType==='inc'?'надходження_':eType==='exp'?'витрати_':'')+(a?dmy(a):'початок')+'-'+(b?dmy(b):'кінець'))};
+$('#eCopy').onclick=()=>copyTable(expItems());
+{const[a,b]=presetRange('month');$('#eFrom').value=a;$('#eTo').value=b}
+
+/* ---------- запуск ---------- */
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+$('#keyCopy').onclick=async()=>{try{await navigator.clipboard.writeText(showKey(KEY));toast('Код скопійовано')}catch(e){toast('Не вдалося скопіювати — перепишіть код вручну')}};
+$('#keyUse').onclick=async()=>{const k=normKey($('#keyIn').value);if(k.length<20){toast('Код має 20 символів');return}
+ if(k===KEY){toast('Це вже ваш код');return}
+ const{data,error}=await sb.rpc('fin_load',{p_key:k});if(error){toast('Немає зв’язку з сервером');return}
+ const n=(data&&data.ops||[]).length;if(!n&&!(data&&data.settings)){toast('За цим кодом записів не знайдено');return}
+ ls.set('dengi-key',k);ls.set(LS,null);toast('Відновлено записів: '+n);setTimeout(()=>location.reload(),900)};
+async function start(){
+ try{const j=JSON.parse(ls.get(LS)||'null');if(j&&j.k===KEY){items=j.items||[];settings=mergeS(j.settings);fillForm();renderAll()}}catch(e){}
+ try{await loadAll()}catch(e){toast(items.length?'Немає зв’язку — показано збережені дані':'Немає зв’язку з сервером')}
+ ready=true;fillForm();renderAll()}
+
+/* ---------- обновления ---------- */
+let appVer='';
+const cmpVer=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
+function openUrl(u){try{if(Plug.Browser)return Plug.Browser.open({url:u})}catch(e){}window.open(u,'_blank')}
+async function checkUpdates(){
+ try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=await r.json();
+  if(v.web&&v.web!==WEB_VER&&WEB_VER.indexOf('__')<0){
+   if(!$('#amt').value&&!cur.id){location.replace(location.pathname+'?v='+encodeURIComponent(v.web));return}
+   $('#updT').textContent='Вийшла нова версія інтерфейсу';$('#updBtn').textContent='Оновити';$('#updBtn').onclick=()=>location.replace(location.pathname+'?v='+encodeURIComponent(v.web));$('#upd').hidden=false;return}
+  if(appVer&&v.apk&&cmpVer(v.apk,appVer)>0&&v.apkUrl&&/^https:\/\//.test(v.apkUrl)){
+   $('#updT').textContent='Нова версія застосунку '+v.apk+'. Завантажте та встановіть поверх.';$('#updBtn').textContent='Завантажити';$('#updBtn').onclick=()=>openUrl(v.apkUrl);$('#upd').hidden=false}
+ }catch(e){}}
+(async()=>{try{if(Plug.App){const i=await Plug.App.getInfo();appVer=i.version}}catch(e){}renderStore();checkUpdates()})();
+setInterval(checkUpdates,30*60e3);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){checkUpdates();if(ready)loadAll().then(renderAll).catch(()=>{})}});
+try{Plug.App&&Plug.App.addListener('backButton',()=>{if(!$('#v-add').classList.contains('hide')){Plug.App.exitApp();return}if(cur.id)resetForm();show('add')})}catch(e){}
+
+fillForm();renderAll();start();
+}
+</script>
+</body></html>
