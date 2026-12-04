@@ -153,7 +153,7 @@ const norm=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[іїі]/
 const STOP=new Set(['кг','шт','тм','гр','уп']);const toks=s=>norm(s).split(' ').filter(t=>t.length>1&&!STOP.has(t));
 
 let price=null,images=[],INV=[];
-const APP_VER='1.7';
+const APP_VER='1.8';
 const FN='https://fmpktiwswhgimzkargob.supabase.co/functions/v1/sverka',SB_KEY='sb_publishable_ZSAHvaUbBuiC9D2jvCJq3A_K42XZBcS';
 let KEY='',ACCS=[];
 async function api(action,args){
@@ -242,8 +242,8 @@ async function recognize(){
     const v=INV[k];
     try{
       const j=await api('recognize',{images:[await b64(b)],catalog});
-      v.head={supplier:j.supplier,number:j.number,date:j.date,total:num(j.total)};
-      v.lines=(j.items||[]).map(x=>{const pi=price&&x.code!=null?price.items.findIndex(p=>p.code&&p.code===String(x.code).trim()):-1;return {name:String(x.name||''),unit:x.unit||'',qty:num(x.qty),kg:num(x.kg)||1,price:num(x.price),sum:num(x.sum),pi,manual:pi>=0}});
+      v.head={supplier:j.supplier,number:j.number,date:j.date,total:num(j.total)};v.crossed=Array.isArray(j.crossed)?j.crossed:[];
+      v.lines=(j.items||[]).map(x=>{const pi=price&&x.code!=null?price.items.findIndex(p=>p.code&&p.code===String(x.code).trim()):-1;return {name:String(x.name||''),unit:x.unit||'',qty:num(x.qty),kg:num(x.kg)||1,pack:num(x.pack_kg),fix:!!x.corrected,note:x.note?String(x.note):'',price:num(x.price),sum:num(x.sum),pi,manual:pi>=0}});
     }catch(e){if(e.message==='key')keyErr=true;v.err=e.message}
     v.busy=false;done++;rematch();render();
     if(n>1)st(`Распознаю ${n} накладных… ${done} из ${n}`);
@@ -285,7 +285,9 @@ function render(){
       if(c.state==='bad')bad++;if(c.state==='warn')miss++;
       const tag=c.state==='ok'?'<span class="tag ok">ОК</span>':c.state==='bad'?`<span class="tag bad">${c.low?'прайс ниже накл.':'сумма строки'}</span>`:'<span class="tag warn">не найдено</span>';
       const d=`data-k="${v.k}" data-i="${i}"`;
-      return `<tr class="${c.state==='ok'?'':c.state}"><td>${i+1}</td><td>${esc(l.name)}<br><select ${d} class="pick">${optHtml(l.pi)}</select></td>
+      const fixTag=l.fix?`<span class="tag warn">исправлено от руки${l.note?': '+esc(l.note):''}</span><br>`:'';
+      const packWarn=l.pack&&(l.kg||1)===1&&!/кг/i.test(l.unit||'')?`<span class="tag warn">в названии ${String(l.pack).replace('.',',')} кг — проверьте ед.</span><br>`:'';
+      return `<tr class="${c.state==='ok'?'':c.state}"><td>${i+1}</td><td>${esc(l.name)}<br>${fixTag}${packWarn}<select ${d} class="pick">${optHtml(l.pi)}</select></td>
 <td class="num"><input ${d} data-f="qty" value="${l.qty??''}" inputmode="decimal"> ${esc(l.unit)}${(l.kg||1)!==1?`<br><small class="meta">× ${String(l.kg).replace('.',',')} кг = ${fmt(c.q*l.kg)} кг</small>`:''}</td>
 <td class="num"><input ${d} data-f="price" value="${l.price??''}" inputmode="decimal"></td>
 <td class="num">${fmt(c.pp)}</td>
@@ -305,7 +307,7 @@ function render(){
 <div class="kpi ${Math.trunc(docT)!==Math.trunc(tN)?'stamp bad':''}"><span>Итог по накладной</span><b>${fmt0(docT)} ₴</b><span>сумма строк: ${fmt0(tN)} ₴</span></div>
 <div class="kpi"><span>По прайсу (продажа)</span><b>${fmt0(tP)} ₴</b><span>наценка ${diff>0?'+':''}${diff.toLocaleString('ru-RU')} ₴</span></div></div>
 <div class="card scroll" style="padding:0"><table class="stack"><thead><tr><th>№</th><th>Товар / позиция прайса</th><th class="num">Кол-во</th><th class="num">Цена накл. за кг</th><th class="num">Цена прайс за кг</th><th class="num">Наценка ₴/кг</th><th class="num">Наценка %</th><th class="num">Сумма накл.</th><th class="num">Сумма по прайсу</th><th>Статус</th></tr></thead><tbody>${rows}</tbody>
-<tfoot><tr><td></td><td>Итого</td><td></td><td></td><td></td><td></td><td class="num"><b>${tMk==null?'':pct(tMk)}</b></td><td class="num">${fmt0(tN)}</td><td class="num">${fmt0(tP)}</td><td></td></tr></tfoot></table></div></section>`;
+<tfoot><tr><td></td><td>Итого</td><td></td><td></td><td></td><td></td><td class="num"><b>${tMk==null?'':pct(tMk)}</b></td><td class="num">${fmt0(tN)}</td><td class="num">${fmt0(tP)}</td><td></td></tr></tfoot></table></div>${(v.crossed||[]).length?`<p class="note"><b>Вычеркнуто в накладной (не учтено):</b> ${v.crossed.map(x=>esc(x.name)+(x.note?' — '+esc(x.note):'')).join('; ')}</p>`:''}</section>`;
   }).join('');
 }
 
