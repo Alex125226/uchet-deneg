@@ -1,6 +1,6 @@
 // Сверка накладных: прайс из Checkbox + распознавание фото через Claude API.
-// Секреты: SVERKA_KEY (код доступа), CHECKBOX_ACCOUNTS (JSON-массив аккаунтов),
-// ANTHROPIC_API_KEY. SUPABASE_URL и SUPABASE_SERVICE_ROLE_KEY даёт Supabase.
+// Настройки (коды доступа, аккаунты Checkbox, ключ Claude API) — в таблице sverka_config,
+// задаются на странице «Настройки» приложения кодом администратора.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const CORS = {
@@ -15,10 +15,7 @@ type Acc = { name: string; login: string; password: string; license_key?: string
 const CB = "https://api.checkbox.ua/api/v1";
 const CB_H = { "X-Client-Name": "Sverka-nakladnyh", "X-Client-Version": "1.0", accept: "application/json" };
 
-function accounts(): Acc[] {
-  try { const a = JSON.parse(Deno.env.get("CHECKBOX_ACCOUNTS") || "[]"); return Array.isArray(a) ? a : []; }
-  catch { return []; }
-}
+type Cfg = { user_key: string; admin_key: string; accounts: Acc[]; anthropic_key: string | null };
 const db = () => createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
 async function loadGoods(acc: Acc) {
@@ -48,9 +45,8 @@ async function loadGoods(acc: Acc) {
   return items;
 }
 
-async function recognize(images: string[], catalog: { code: string; name: string }[]) {
-  const key = Deno.env.get("ANTHROPIC_API_KEY");
-  if (!key) throw new Error("Не задан ANTHROPIC_API_KEY");
+async function recognize(key: string | null, images: string[], catalog: { code: string; name: string }[]) {
+  if (!key) throw new Error("Не задан ключ Claude API — откройте «Настройки»");
   const prompt = `Это фото приходной накладной (украинский или русский язык), возможно несколько страниц одной накладной.
 Извлеки все товарные строки ТОЧНО как в документе. Верни только JSON без пояснений:
 {"supplier":"поставщик","number":"номер накладной","date":"дата","items":[{"name":"наименование","unit":"ед.","qty":число,"price":цена за единицу числом,"sum":сумма строки числом,"code":"код товара из справочника или null"}],"total":итоговая сумма к оплате числом}
@@ -76,16 +72,38 @@ ${catalog.map((p) => p.code + " | " + p.name).join("\n")}`;
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
-    const need = Deno.env.get("SVERKA_KEY");
-    if (!need || req.headers.get("x-key") !== need) return json({ error: "key" }, 401);
-    const body = await req.json().catch(() => ({}));
-    const accs = accounts();
     const sb = db();
+    const { data: cfgRow } = await sb.from("sverka_config").select("*").eq("id", 1).maybeSingle();
+    const cfg = cfgRow as Cfg | null;
+    const k = req.headers.get("x-key") || "";
+    const admin = !!cfg && k === cfg.admin_key;
+    if (!cfg || (!admin && k !== cfg.user_key)) return json({ error: "key" }, 401);
+    const body = await req.json().catch(() => ({}));
+    const accs: Acc[] = Array.isArray(cfg.accounts) ? cfg.accounts : [];
+
+    if (body.action === "config_get") {
+      if (!admin) return json({ error: "Только для администратора" }, 403);
+      return json({ accounts: accs.map((a) => ({ name: a.name, login: a.login, license_key: a.license_key || "", has_password: !!a.password })), has_claude: !!cfg.anthropic_key });
+    }
+    if (body.action === "config_set") {
+      if (!admin) return json({ error: "Только для администратора" }, 403);
+      const next: Acc[] = [];
+      for (const a of (Array.isArray(body.accounts) ? body.accounts : [])) {
+        const name = String(a.name || "").trim(); if (!name) continue;
+        const old = accs.find((o) => o.name === (a.old_name || name));
+        next.push({ name, login: String(a.login || "").trim(), password: a.password ? String(a.password) : (old?.password || ""), license_key: String(a.license_key || "").trim() });
+      }
+      const upd: Record<string, unknown> = { accounts: next, updated_at: new Date().toISOString() };
+      if (body.anthropic_key) upd.anthropic_key = String(body.anthropic_key).trim();
+      const { error } = await sb.from("sverka_config").update(upd).eq("id", 1);
+      if (error) throw new Error(error.message);
+      return json({ ok: true });
+    }
 
     if (body.action === "accounts") {
       const { data } = await sb.from("sverka_prices").select("account,updated_at,items");
       const info = Object.fromEntries((data || []).map((r) => [r.account, { at: r.updated_at, n: (r.items || []).length }]));
-      return json({ accounts: accs.map((a) => ({ name: a.name, ...(info[a.name] || {}) })) });
+      return json({ admin, accounts: accs.map((a) => ({ name: a.name, ...(info[a.name] || {}) })) });
     }
     if (body.action === "prices") {
       const { data } = await sb.from("sverka_prices").select("items,updated_at").eq("account", body.account).maybeSingle();
@@ -102,7 +120,7 @@ Deno.serve(async (req) => {
     }
     if (body.action === "recognize") {
       if (!Array.isArray(body.images) || !body.images.length) return json({ error: "Нет фото" }, 400);
-      return json(await recognize(body.images.slice(0, 6), Array.isArray(body.catalog) ? body.catalog : []));
+      return json(await recognize(cfg.anthropic_key, body.images.slice(0, 6), Array.isArray(body.catalog) ? body.catalog : []));
     }
     return json({ error: "Неизвестное действие" }, 400);
   } catch (e) {

@@ -46,7 +46,22 @@ input,select{font:inherit;font-size:16px;min-height:40px;padding:4px 8px;border:
 <input id="l-key" type="password" autocomplete="current-password" placeholder="Код доступа"><button class="btn" id="l-go">Войти</button><p class="status err" id="l-err"></p></div></div>
 <div class="wrap">
 <h1>Сверка приходных накладных</h1>
-<p class="sub">Выберите аккаунт Checkbox — прайс берётся оттуда и хранится до следующего обновления. Затем фото накладной: позиции распознаются, цены сверяются с прайсом, итог считается без копеек. <span id="ver" class="meta"></span> <button class="btn ghost" id="logout" style="min-height:32px;padding:0 10px;font-size:13px">Выйти</button></p>
+<p class="sub">Выберите аккаунт Checkbox — прайс берётся оттуда и хранится до следующего обновления. Затем фото накладной: позиции распознаются, цены сверяются с прайсом, итог считается без копеек. <span id="ver" class="meta"></span> <button class="btn ghost" id="setBtn" hidden style="min-height:32px;padding:0 10px;font-size:13px">Настройки</button> <button class="btn ghost" id="logout" style="min-height:32px;padding:0 10px;font-size:13px">Выйти</button></p>
+<style>
+#settings{margin-bottom:20px}
+.accrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr)) 44px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.accrow label{font-size:12px;color:var(--mute);display:grid;gap:3px}
+.del{min-height:40px;border:1px solid var(--line);background:none;color:var(--bad);border-radius:8px;font-size:18px;cursor:pointer}
+</style>
+<section class="card" id="settings" hidden>
+  <h2>Настройки (видит только администратор)</h2>
+  <p class="meta" style="margin-top:0">Аккаунты Checkbox: логин и пароль кассира, ключ ліцензії каси. Пароли хранятся на сервере и сюда обратно не показываются — пустое поле пароля оставляет прежний.</p>
+  <div id="accRows"></div>
+  <div class="row" style="margin:10px 0 18px"><button class="btn ghost" id="addAcc">+ Аккаунт</button></div>
+  <label class="meta" for="ck">Ключ Claude API (для распознавания фото)</label>
+  <input id="ck" type="password" autocomplete="off" style="width:100%;margin:4px 0 14px">
+  <div class="row"><button class="btn" id="saveSet">Сохранить</button><button class="btn ghost" id="closeSet">Закрыть</button><span class="meta" id="setSt"></span></div>
+</section>
 
 <style>
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;margin-bottom:20px}
@@ -134,7 +149,7 @@ const norm=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[іїі]/
 const STOP=new Set(['кг','шт','тм','гр','уп']);const toks=s=>norm(s).split(' ').filter(t=>t.length>1&&!STOP.has(t));
 
 let price=null,images=[],lines=[],head={};
-const APP_VER='1.0';
+const APP_VER='1.1';
 const FN='https://fmpktiwswhgimzkargob.supabase.co/functions/v1/sverka',SB_KEY='sb_publishable_ZSAHvaUbBuiC9D2jvCJq3A_K42XZBcS';
 let KEY='',ACCS=[];
 async function api(action,args){
@@ -305,16 +320,28 @@ async function refresh(){
 }
 async function boot(){
   try{
-    const d=await api('accounts');ACCS=d.accounts||[];
+    const d=await api('accounts');ACCS=d.accounts||[];$('setBtn').hidden=!d.admin;
     try{localStorage.setItem('sverka_key',KEY)}catch(e){}
     $('login').hidden=true;
-    if(!ACCS.length){$('acc').innerHTML='<option value="">Аккаунты Checkbox не настроены</option>';$('pInfo').textContent='Добавьте аккаунты в секрет CHECKBOX_ACCOUNTS в Supabase';return}
+    if(!ACCS.length){$('acc').innerHTML='<option value="">Аккаунты Checkbox не настроены</option>';$('pInfo').textContent=d.admin?'Добавьте аккаунты в «Настройках»':'Аккаунты ещё не настроены администратором';if(d.admin)openSet();return}
     let last='';try{last=localStorage.getItem('sverka_acc')||''}catch(e){}
     $('acc').innerHTML='<option value="">— выберите аккаунт —</option>'+ACCS.map(a=>`<option value="${esc(a.name)}"${a.name===last?' selected':''}>${esc(a.name)}${a.n?' · '+a.n+' поз.':''}</option>`).join('');
     upd();if($('acc').value)pickAcc();
   }catch(e){if(e.message==='key')logout('Неверный код доступа');else{$('login').hidden=true;st('Нет связи с сервером: '+e.message,true)}}
 }
-function logout(msg){KEY='';try{localStorage.removeItem('sverka_key')}catch(e){}$('login').hidden=false;$('l-err').textContent=msg||'';upd()}
+function accRow(a){const d=document.createElement('div');d.className='accrow';d.dataset.old=a.name||'';
+  d.innerHTML=`<label>Название<input data-f="name"></label><label>Логин кассира<input data-f="login" autocomplete="off"></label><label>Пароль<input data-f="password" type="password" autocomplete="new-password"></label><label>Ключ ліцензії каси<input data-f="license_key" autocomplete="off"></label><button class="del" title="Удалить">×</button>`;
+  d.querySelector('[data-f=name]').value=a.name||'';d.querySelector('[data-f=login]').value=a.login||'';d.querySelector('[data-f=license_key]').value=a.license_key||'';
+  d.querySelector('[data-f=password]').placeholder=a.has_password?'••• (не менять)':'';
+  d.querySelector('.del').onclick=()=>d.remove();$('accRows').append(d)}
+async function openSet(){$('settings').hidden=false;$('setSt').textContent='Загрузка…';$('accRows').innerHTML='';
+  try{const c=await api('config_get');(c.accounts.length?c.accounts:[{}]).forEach(accRow);$('ck').value='';$('ck').placeholder=c.has_claude?'••• задан (оставьте пустым, чтобы не менять)':'не задан';$('setSt').textContent=''}
+  catch(e){$('setSt').textContent='Ошибка: '+e.message}}
+async function saveSet(){const accounts=[...document.querySelectorAll('.accrow')].map(d=>{const o={old_name:d.dataset.old};d.querySelectorAll('[data-f]').forEach(i=>o[i.dataset.f]=i.value.trim());return o}).filter(a=>a.name);
+  $('setSt').textContent='Сохраняю…';
+  try{await api('config_set',{accounts,anthropic_key:$('ck').value.trim()});$('setSt').textContent='Сохранено';await openSet();$('setSt').textContent='Сохранено';boot()}catch(e){$('setSt').textContent='Ошибка: '+e.message}}
+$('setBtn').addEventListener('click',openSet);$('addAcc').addEventListener('click',()=>accRow({}));$('saveSet').addEventListener('click',saveSet);$('closeSet').addEventListener('click',()=>$('settings').hidden=true);
+function logout(msg){$('setBtn').hidden=true;$('settings').hidden=true;KEY='';try{localStorage.removeItem('sverka_key')}catch(e){}$('login').hidden=false;$('l-err').textContent=msg||'';upd()}
 $('acc').addEventListener('change',pickAcc);
 $('refresh').addEventListener('click',refresh);
 $('logout').addEventListener('click',()=>logout());
