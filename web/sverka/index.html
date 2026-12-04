@@ -149,7 +149,7 @@ const norm=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[іїі]/
 const STOP=new Set(['кг','шт','тм','гр','уп']);const toks=s=>norm(s).split(' ').filter(t=>t.length>1&&!STOP.has(t));
 
 let price=null,images=[],lines=[],head={};
-const APP_VER='1.1';
+const APP_VER='1.2';
 const FN='https://fmpktiwswhgimzkargob.supabase.co/functions/v1/sverka',SB_KEY='sb_publishable_ZSAHvaUbBuiC9D2jvCJq3A_K42XZBcS';
 let KEY='',ACCS=[];
 async function api(action,args){
@@ -245,7 +245,7 @@ function calc(l){
   const sumN=q*pn;
   const pp=p?p.price:null;
   const diffP=p?pn-pp:null;
-  const sumErr=l.sum!=null&&Math.trunc(l.sum)!==Math.trunc(sumN);
+  const sumErr=l.sum!=null&&Math.abs(l.sum-sumN)>=1;
   let state='ok';
   if(!p)state='warn';else if(Math.trunc(pn)!==Math.trunc(pp)||sumErr)state='bad';
   return {p,q,pn,sumN,pp,diffP,sumP:p?q*pp:null,sumErr,state};
@@ -270,7 +270,7 @@ function render(){
   }).join('');
   const docT=head.total!=null?head.total:tN;
   const totOk=Math.trunc(docT)===Math.trunc(tN)&&Math.trunc(tN)===Math.trunc(tP)&&!miss;
-  $('tbl').innerHTML=`<thead><tr><th>№</th><th>Товар / позиция прайса</th><th class="num">Кол-во</th><th class="num">Цена накл.</th><th class="num">Цена прайс</th><th class="num">Разница</th><th class="num">Сумма накл.</th><th class="num">Сумма по прайсу</th><th>Статус</th></tr></thead><tbody>${rows}</tbody>
+  $('tbl').innerHTML=`<thead><tr><th>№</th><th>Товар / позиция прайса</th><th class="num">Кол-во</th><th class="num">Цена накл. за кг</th><th class="num">Цена прайс за кг</th><th class="num">Разница</th><th class="num">Сумма накл.</th><th class="num">Сумма по прайсу</th><th>Статус</th></tr></thead><tbody>${rows}</tbody>
 <tfoot><tr><td></td><td>Итого</td><td></td><td></td><td></td><td></td><td class="num">${fmt0(tN)}</td><td class="num">${fmt0(tP)}</td><td></td></tr></tfoot>`;
   $('hdr').innerHTML=[['Поставщик',head.supplier],['№',head.number],['Дата',head.date]].filter(x=>x[1]).map(([k,v])=>`<span><span class="meta">${k}:</span> <b>${esc(v)}</b></span>`).join('');
   const diff=Math.trunc(tN)-Math.trunc(tP);
