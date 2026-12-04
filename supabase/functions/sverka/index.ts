@@ -1,0 +1,111 @@
+// Сверка накладных: прайс из Checkbox + распознавание фото через Claude API.
+// Секреты: SVERKA_KEY (код доступа), CHECKBOX_ACCOUNTS (JSON-массив аккаунтов),
+// ANTHROPIC_API_KEY. SUPABASE_URL и SUPABASE_SERVICE_ROLE_KEY даёт Supabase.
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "content-type, x-key, apikey, authorization",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (d: unknown, status = 200) =>
+  new Response(JSON.stringify(d), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+
+type Acc = { name: string; login: string; password: string; license_key?: string };
+const CB = "https://api.checkbox.ua/api/v1";
+const CB_H = { "X-Client-Name": "Sverka-nakladnyh", "X-Client-Version": "1.0", accept: "application/json" };
+
+function accounts(): Acc[] {
+  try { const a = JSON.parse(Deno.env.get("CHECKBOX_ACCOUNTS") || "[]"); return Array.isArray(a) ? a : []; }
+  catch { return []; }
+}
+const db = () => createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+async function loadGoods(acc: Acc) {
+  const h: Record<string, string> = { ...CB_H, "Content-Type": "application/json" };
+  if (acc.license_key) h["X-License-Key"] = acc.license_key;
+  const s = await fetch(CB + "/cashier/signin", { method: "POST", headers: h, body: JSON.stringify({ login: acc.login, password: acc.password }) });
+  if (!s.ok) throw new Error("Checkbox: не удалось войти (" + s.status + ") " + (await s.text()).slice(0, 200));
+  const token = (await s.json()).access_token;
+  const items: { code: string; name: string; price: number; group: string }[] = [];
+  const limit = 500;
+  for (let offset = 0; offset < 50000; offset += limit) {
+    const r = await fetch(`${CB}/goods?offset=${offset}&limit=${limit}`, { headers: { ...h, Authorization: "Bearer " + token } });
+    if (!r.ok) throw new Error("Checkbox: ошибка списка товаров (" + r.status + ") " + (await r.text()).slice(0, 200));
+    const d = await r.json();
+    const res = d.results || [];
+    for (const g of res) {
+      if (g.price == null || !g.name) continue;
+      items.push({
+        code: String(g.code ?? ""),
+        name: String(g.name),
+        price: Math.round(Number(g.price)) / 100, // Checkbox отдаёт цену в копейках
+        group: String(g.group?.name ?? g.group_name ?? ""),
+      });
+    }
+    if (res.length < limit) break;
+  }
+  return items;
+}
+
+async function recognize(images: string[], catalog: { code: string; name: string }[]) {
+  const key = Deno.env.get("ANTHROPIC_API_KEY");
+  if (!key) throw new Error("Не задан ANTHROPIC_API_KEY");
+  const prompt = `Это фото приходной накладной (украинский или русский язык), возможно несколько страниц одной накладной.
+Извлеки все товарные строки ТОЧНО как в документе. Верни только JSON без пояснений:
+{"supplier":"поставщик","number":"номер накладной","date":"дата","items":[{"name":"наименование","unit":"ед.","qty":число,"price":цена за единицу числом,"sum":сумма строки числом,"code":"код товара из справочника или null"}],"total":итоговая сумма к оплате числом}
+Числа — с точкой как десятичным разделителем, без пробелов. Если поле не видно — null. Не выдумывай строки.
+Поле "code": код наиболее подходящего товара из справочника ниже (тот же продукт, тот же производитель/ТМ, та же фасовка). Если подходящего нет — null.
+Справочник (код | название):
+${catalog.map((p) => p.code + " | " + p.name).join("\n")}`;
+  const content: unknown[] = images.map((b) => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: b } }));
+  content.push({ type: "text", text: prompt });
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: Deno.env.get("CLAUDE_MODEL") || "claude-sonnet-5-5", max_tokens: 8000, messages: [{ role: "user", content }] }),
+  });
+  if (!r.ok) throw new Error("Claude API " + r.status + ": " + (await r.text()).slice(0, 300));
+  const d = await r.json();
+  const text = (d.content || []).map((c: { text?: string }) => c.text || "").join("");
+  const m = text.match(/\{[\s\S]*\}/);
+  if (!m) throw new Error("Не удалось распознать накладную");
+  return JSON.parse(m[0]);
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  try {
+    const need = Deno.env.get("SVERKA_KEY");
+    if (!need || req.headers.get("x-key") !== need) return json({ error: "key" }, 401);
+    const body = await req.json().catch(() => ({}));
+    const accs = accounts();
+    const sb = db();
+
+    if (body.action === "accounts") {
+      const { data } = await sb.from("sverka_prices").select("account,updated_at,items");
+      const info = Object.fromEntries((data || []).map((r) => [r.account, { at: r.updated_at, n: (r.items || []).length }]));
+      return json({ accounts: accs.map((a) => ({ name: a.name, ...(info[a.name] || {}) })) });
+    }
+    if (body.action === "prices") {
+      const { data } = await sb.from("sverka_prices").select("items,updated_at").eq("account", body.account).maybeSingle();
+      return json({ items: data?.items || [], at: data?.updated_at || null });
+    }
+    if (body.action === "refresh") {
+      const acc = accs.find((a) => a.name === body.account);
+      if (!acc) return json({ error: "Аккаунт не найден" }, 400);
+      const items = await loadGoods(acc);
+      const at = new Date().toISOString();
+      const { error } = await sb.from("sverka_prices").upsert({ account: acc.name, items, updated_at: at });
+      if (error) throw new Error(error.message);
+      return json({ items, at });
+    }
+    if (body.action === "recognize") {
+      if (!Array.isArray(body.images) || !body.images.length) return json({ error: "Нет фото" }, 400);
+      return json(await recognize(body.images.slice(0, 6), Array.isArray(body.catalog) ? body.catalog : []));
+    }
+    return json({ error: "Неизвестное действие" }, 400);
+  } catch (e) {
+    return json({ error: e instanceof Error ? e.message : String(e) }, 500);
+  }
+});
