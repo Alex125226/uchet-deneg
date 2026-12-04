@@ -156,7 +156,7 @@ const norm=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[іїі]/
 const STOP=new Set(['кг','шт','тм','гр','уп']);const toks=s=>norm(s).split(' ').filter(t=>t.length>1&&!STOP.has(t));
 
 let price=null,images=[],lines=[],head={};
-const APP_VER='1.4';
+const APP_VER='1.5';
 const FN='https://fmpktiwswhgimzkargob.supabase.co/functions/v1/sverka',SB_KEY='sb_publishable_ZSAHvaUbBuiC9D2jvCJq3A_K42XZBcS';
 let KEY='',ACCS=[];
 async function api(action,args){
@@ -289,8 +289,7 @@ function render(){
   $('sum').innerHTML=`
 <div class="kpi stamp ${totOk?'ok':'bad'}"><span>${totOk?'Накладная в порядке':'Есть расхождения'}</span><b>${totOk?'✓ ОК':bad+miss+' поз.'}</b><span>${bad} с ценой в прайсе ниже накладной или ошибкой суммы, ${miss} не найдено в прайсе</span></div>
 <div class="kpi ${Math.trunc(docT)!==Math.trunc(tN)?'stamp bad':''}"><span>Итог по накладной</span><b>${fmt0(docT)} ₴</b><span>сумма строк: ${fmt0(tN)} ₴</span></div>
-<div class="kpi"><span>По прайсу (продажа)</span><b>${fmt0(tP)} ₴</b><span>наценка ${diff>0?'+':''}${diff.toLocaleString('ru-RU')} ₴</span></div>
-<div class="kpi stamp ${tMk!=null&&tMk>=0?'ok':'bad'}"><span>Средняя наценка</span><b>${tMk==null?'—':(tMk>0?'+':'')+tMk.toFixed(1).replace('.',',')+'%'}</b><span>по найденным позициям</span></div>`;
+<div class="kpi"><span>По прайсу (продажа)</span><b>${fmt0(tP)} ₴</b><span>наценка ${diff>0?'+':''}${diff.toLocaleString('ru-RU')} ₴</span></div>`;
 }
 
 /* ---------- события ---------- */
