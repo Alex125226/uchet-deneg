@@ -48,26 +48,37 @@ async function loadGoods(acc: Acc) {
 async function recognize(key: string | null, images: string[], catalog: { code: string; name: string }[]) {
   if (!key) throw new Error("Не задан ключ Claude API — откройте «Настройки»");
   const prompt = `Это фото приходной накладной (украинский или русский язык), возможно несколько страниц одной накладной.
-Извлеки все товарные строки ТОЧНО как в документе. Верни только JSON без пояснений:
-{"supplier":"поставщик","number":"номер накладной","date":"дата","items":[{"name":"наименование","unit":"ед.","qty":число,"price":цена за единицу числом,"sum":сумма строки числом,"code":"код товара из справочника или null"}],"total":итоговая сумма к оплате числом}
-Числа — с точкой как десятичным разделителем, без пробелов. Если поле не видно — null. Не выдумывай строки.
+Извлеки все товарные строки ТОЧНО как в документе и передай их ОДНИМ вызовом инструмента invoice. Если фото несколько — это страницы одной накладной: объедини строки в один список без повторов; total — итог «Всього/Итого» из документа.
+Если поле не видно — null. Не выдумывай строки.
 ВАЖНО: "price" — всегда цена за 1 кг, "qty" — вес в кг, "unit":"кг". Если в накладной цена за ящик/упаковку/пачку/штуку и указан её вес (в названии или отдельной колонкой, например «0,8 кг», «ящ 5 кг», «400 г»), пересчитай: qty = количество × вес в кг, price = цена за упаковку ÷ вес в кг (округли до копеек). Если вес упаковки нигде не указан — оставь как в накладной и поставь "unit" как в документе (шт, уп). "sum" — сумма строки как в документе, без пересчёта.
 Поле "code": код наиболее подходящего товара из справочника ниже (тот же продукт, тот же производитель/ТМ, та же фасовка). Если подходящего нет — null.
 Справочник (код | название):
 ${catalog.map((p) => p.code + " | " + p.name).join("\n")}`;
+  const num = { type: ["number", "null"] }, str = { type: ["string", "null"] };
+  const tool = {
+    name: "invoice",
+    description: "Данные приходной накладной",
+    input_schema: {
+      type: "object",
+      properties: {
+        supplier: str, number: str, date: str, total: num,
+        items: { type: "array", items: { type: "object", properties: { name: { type: "string" }, unit: str, qty: num, price: num, sum: num, code: str }, required: ["name", "qty", "price", "sum", "code"] } },
+      },
+      required: ["items", "total"],
+    },
+  };
   const content: unknown[] = images.map((b) => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: b } }));
   content.push({ type: "text", text: prompt });
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: Deno.env.get("CLAUDE_MODEL") || "claude-sonnet-5-5", max_tokens: 8000, messages: [{ role: "user", content }] }),
+    body: JSON.stringify({ model: Deno.env.get("CLAUDE_MODEL") || "claude-sonnet-5-5", max_tokens: 16000, tools: [tool], tool_choice: { type: "tool", name: "invoice" }, messages: [{ role: "user", content }] }),
   });
   if (!r.ok) throw new Error("Claude API " + r.status + ": " + (await r.text()).slice(0, 300));
   const d = await r.json();
-  const text = (d.content || []).map((c: { text?: string }) => c.text || "").join("");
-  const m = text.match(/\{[\s\S]*\}/);
-  if (!m) throw new Error("Не удалось распознать накладную");
-  return JSON.parse(m[0]);
+  const t = (d.content || []).find((c: { type: string }) => c.type === "tool_use");
+  if (!t?.input) throw new Error("Не удалось распознать накладную" + (d.stop_reason === "max_tokens" ? " (слишком длинная)" : ""));
+  return t.input;
 }
 
 Deno.serve(async (req) => {
