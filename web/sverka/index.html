@@ -77,22 +77,29 @@ input,select{font:inherit;font-size:16px;min-height:40px;padding:4px 8px;border:
 .status.err{color:var(--bad)}
 details summary{cursor:pointer;color:var(--blue);font-size:14px;margin-top:8px}
 </style>
-<div class="steps">
-  <section class="card">
-    <h2><span class="stepn">1</span>Прайс из Checkbox</h2>
-    <div class="row" style="margin:10px 0">
-      <select id="acc" style="flex:1 1 200px"><option value="">Загрузка аккаунтов…</option></select>
-      <button class="btn" id="refresh" disabled>Обновить из Checkbox</button>
-    </div>
-    <div class="meta" id="pInfo">Прайс не загружен</div>
-    <details><summary>Или загрузить файл goods.csv / .xlsx вручную</summary>
-    <label class="drop" id="pDrop">Выгрузка товаров Checkbox: «ім'я товару», «код», «ціна»
+<style>
+.pbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:16px;font-size:14px}
+.pbar b{font-size:14px}
+.pbar select{min-height:36px;font-size:15px;max-width:240px}
+.pbar .btn{min-height:36px;padding:0 12px;font-size:14px}
+.pbar details[open]{flex-basis:100%}
+.pbar details[open]{padding-bottom:6px}
+.pbar summary{margin:0;display:inline-block;margin-right:14px}
+</style>
+<div class="pbar">
+  <b>Прайс Checkbox:</b>
+  <select id="acc"><option value="">Загрузка аккаунтов…</option></select>
+  <button class="btn ghost" id="refresh" disabled title="Обновить из Checkbox">⟳ Обновить</button>
+  <span class="meta" id="pInfo">Прайс не загружен</span>
+  <details><summary>Позиции прайса</summary><div class="scroll" style="max-height:280px;margin-top:8px"><table id="pTable"></table></div></details>
+  <details><summary>Загрузить файл вручную</summary>
+    <label class="drop" id="pDrop">Выгрузка товаров Checkbox (goods.csv / .xlsx)
       <input type="file" id="pFile" accept=".xlsx,.xls,.csv">
     </label></details>
-    <details><summary>Позиции прайса</summary><div class="scroll" style="max-height:280px;margin-top:8px"><table id="pTable"></table></div></details>
-  </section>
+</div>
+<div class="steps">
   <section class="card">
-    <h2><span class="stepn">2</span>Фото накладной</h2>
+    <h2>Фото накладной</h2>
     <label class="drop" id="iDrop">Нажмите или перетащите фото (можно несколько страниц)
       <input type="file" id="iFile" accept="image/*" multiple>
     </label>
@@ -149,7 +156,7 @@ const norm=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[іїі]/
 const STOP=new Set(['кг','шт','тм','гр','уп']);const toks=s=>norm(s).split(' ').filter(t=>t.length>1&&!STOP.has(t));
 
 let price=null,images=[],lines=[],head={};
-const APP_VER='1.2';
+const APP_VER='1.3';
 const FN='https://fmpktiwswhgimzkargob.supabase.co/functions/v1/sverka',SB_KEY='sb_publishable_ZSAHvaUbBuiC9D2jvCJq3A_K42XZBcS';
 let KEY='',ACCS=[];
 async function api(action,args){
