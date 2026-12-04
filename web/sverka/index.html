@@ -156,7 +156,7 @@ const norm=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[іїі]/
 const STOP=new Set(['кг','шт','тм','гр','уп']);const toks=s=>norm(s).split(' ').filter(t=>t.length>1&&!STOP.has(t));
 
 let price=null,images=[],lines=[],head={};
-const APP_VER='1.3';
+const APP_VER='1.4';
 const FN='https://fmpktiwswhgimzkargob.supabase.co/functions/v1/sverka',SB_KEY='sb_publishable_ZSAHvaUbBuiC9D2jvCJq3A_K42XZBcS';
 let KEY='',ACCS=[];
 async function api(action,args){
@@ -251,11 +251,13 @@ function calc(l){
   const q=l.qty??0,pn=l.price??0;
   const sumN=q*pn;
   const pp=p?p.price:null;
-  const diffP=p?pn-pp:null;
+  const diffP=p?pp-pn:null;
+  const mk=p&&pn>0?(pp/pn-1)*100:null;
+  const low=!!p&&pp<pn-0.004;
   const sumErr=l.sum!=null&&Math.abs(l.sum-sumN)>=1;
   let state='ok';
-  if(!p)state='warn';else if(Math.trunc(pn)!==Math.trunc(pp)||sumErr)state='bad';
-  return {p,q,pn,sumN,pp,diffP,sumP:p?q*pp:null,sumErr,state};
+  if(!p)state='warn';else if(low||sumErr)state='bad';
+  return {p,q,pn,sumN,pp,diffP,mk,low,sumP:p?q*pp:null,sumErr,state};
 }
 function render(){
   $('res').style.display='block';
@@ -265,26 +267,30 @@ function render(){
     const c=calc(l);tN+=c.sumN;if(c.p)tP+=c.sumP;
     if(c.state==='bad')bad++;if(c.state==='warn')miss++;
     const sel=`<select data-i="${i}" class="pick"><option value="-1">— нет в прайсе —</option>${opts.map(([k,n])=>`<option value="${k}"${k===l.pi?' selected':''}>${esc(n)}</option>`).join('')}</select>`;
-    const tag=c.state==='ok'?'<span class="tag ok">сходится</span>':c.state==='bad'?`<span class="tag bad">${c.sumErr?'сумма строки':'цена'}</span>`:'<span class="tag warn">не найдено</span>';
+    const tag=c.state==='ok'?'<span class="tag ok">ОК</span>':c.state==='bad'?`<span class="tag bad">${c.low?'прайс ниже накл.':'сумма строки'}</span>`:'<span class="tag warn">не найдено</span>';
     return `<tr class="${c.state==='ok'?'':c.state}"><td>${i+1}</td><td>${esc(l.name)}<br>${sel}</td>
 <td class="num"><input data-i="${i}" data-f="qty" value="${l.qty??''}" inputmode="decimal"> ${esc(l.unit)}</td>
 <td class="num"><input data-i="${i}" data-f="price" value="${l.price??''}" inputmode="decimal"></td>
 <td class="num">${fmt(c.pp)}</td>
-<td class="num ${c.diffP&&Math.trunc(c.pn)!==Math.trunc(c.pp)?'d-bad':''}">${c.diffP==null?'—':(c.diffP>0?'+':'')+fmt(c.diffP)}</td>
+<td class="num ${c.low?'d-bad':''}">${c.diffP==null?'—':(c.diffP>0?'+':'')+fmt(c.diffP)}</td>
+<td class="num ${c.low?'d-bad':''}"><b>${c.mk==null?'—':(c.mk>0?'+':'')+c.mk.toFixed(1).replace('.',',')+'%'}</b></td>
 <td class="num ${c.sumErr?'d-bad':''}">${fmt(c.sumN)}${c.sumErr?`<br><small>в накл. ${fmt(l.sum)}</small>`:''}</td>
 <td class="num">${c.sumP==null?'—':fmt(c.sumP)}</td>
 <td>${tag}</td></tr>`;
   }).join('');
   const docT=head.total!=null?head.total:tN;
-  const totOk=Math.trunc(docT)===Math.trunc(tN)&&Math.trunc(tN)===Math.trunc(tP)&&!miss;
-  $('tbl').innerHTML=`<thead><tr><th>№</th><th>Товар / позиция прайса</th><th class="num">Кол-во</th><th class="num">Цена накл. за кг</th><th class="num">Цена прайс за кг</th><th class="num">Разница</th><th class="num">Сумма накл.</th><th class="num">Сумма по прайсу</th><th>Статус</th></tr></thead><tbody>${rows}</tbody>
-<tfoot><tr><td></td><td>Итого</td><td></td><td></td><td></td><td></td><td class="num">${fmt0(tN)}</td><td class="num">${fmt0(tP)}</td><td></td></tr></tfoot>`;
+  const tNm=lines.reduce((a,l)=>{const c=calc(l);return a+(c.p?c.sumN:0)},0);
+  const tMk=tNm>0?(tP/tNm-1)*100:null;
+  const totOk=Math.trunc(docT)===Math.trunc(tN)&&!bad&&!miss;
+  $('tbl').innerHTML=`<thead><tr><th>№</th><th>Товар / позиция прайса</th><th class="num">Кол-во</th><th class="num">Цена накл. за кг</th><th class="num">Цена прайс за кг</th><th class="num">Наценка ₴/кг</th><th class="num">Наценка %</th><th class="num">Сумма накл.</th><th class="num">Сумма по прайсу</th><th>Статус</th></tr></thead><tbody>${rows}</tbody>
+<tfoot><tr><td></td><td>Итого</td><td></td><td></td><td></td><td></td><td class="num"><b>${tMk==null?'':(tMk>0?'+':'')+tMk.toFixed(1).replace('.',',')+'%'}</b></td><td class="num">${fmt0(tN)}</td><td class="num">${fmt0(tP)}</td><td></td></tr></tfoot>`;
   $('hdr').innerHTML=[['Поставщик',head.supplier],['№',head.number],['Дата',head.date]].filter(x=>x[1]).map(([k,v])=>`<span><span class="meta">${k}:</span> <b>${esc(v)}</b></span>`).join('');
-  const diff=Math.trunc(tN)-Math.trunc(tP);
+  const diff=Math.trunc(tP)-Math.trunc(tNm);
   $('sum').innerHTML=`
-<div class="kpi stamp ${totOk?'ok':'bad'}"><span>${totOk?'Накладная сходится':'Есть расхождения'}</span><b>${totOk?'✓ ОК':bad+miss+' поз.'}</b><span>${bad} с ошибкой цены/суммы, ${miss} не найдено в прайсе</span></div>
+<div class="kpi stamp ${totOk?'ok':'bad'}"><span>${totOk?'Накладная в порядке':'Есть расхождения'}</span><b>${totOk?'✓ ОК':bad+miss+' поз.'}</b><span>${bad} с ценой в прайсе ниже накладной или ошибкой суммы, ${miss} не найдено в прайсе</span></div>
 <div class="kpi ${Math.trunc(docT)!==Math.trunc(tN)?'stamp bad':''}"><span>Итог по накладной</span><b>${fmt0(docT)} ₴</b><span>сумма строк: ${fmt0(tN)} ₴</span></div>
-<div class="kpi ${diff?'stamp bad':''}"><span>По проверочному прайсу</span><b>${fmt0(tP)} ₴</b><span>${diff?'разница '+(diff>0?'+':'')+diff.toLocaleString('ru-RU')+' ₴ (накладная больше, если +)':'без разницы'}</span></div>`;
+<div class="kpi"><span>По прайсу (продажа)</span><b>${fmt0(tP)} ₴</b><span>наценка ${diff>0?'+':''}${diff.toLocaleString('ru-RU')} ₴</span></div>
+<div class="kpi stamp ${tMk!=null&&tMk>=0?'ok':'bad'}"><span>Средняя наценка</span><b>${tMk==null?'—':(tMk>0?'+':'')+tMk.toFixed(1).replace('.',',')+'%'}</b><span>по найденным позициям</span></div>`;
 }
 
 /* ---------- события ---------- */
@@ -304,8 +310,8 @@ $('tbl').addEventListener('change',e=>{
   render();
 });
 $('copy').addEventListener('click',async()=>{
-  const out=[['№','Товар','Позиция прайса','Кол-во','Цена накл.','Цена прайс','Сумма накл.','Сумма по прайсу','Статус'].join('\t')];
-  lines.forEach((l,i)=>{const c=calc(l);out.push([i+1,l.name,c.p?c.p.name:'',l.qty,l.price,c.pp??'',c.sumN.toFixed(2),c.sumP!=null?c.sumP.toFixed(2):'',c.state==='ok'?'сходится':c.state==='bad'?'расхождение':'нет в прайсе'].join('\t').replace(/\./g,','))});
+  const out=[['№','Товар','Позиция прайса','Кол-во','Цена накл.','Цена прайс','Наценка %','Сумма накл.','Сумма по прайсу','Статус'].join('\t')];
+  lines.forEach((l,i)=>{const c=calc(l);out.push([i+1,l.name,c.p?c.p.name:'',l.qty,l.price,c.pp??'',c.mk==null?'':c.mk.toFixed(1),c.sumN.toFixed(2),c.sumP!=null?c.sumP.toFixed(2):'',c.state==='ok'?'ОК':c.state==='bad'?(c.low?'прайс ниже накл.':'сумма строки'):'нет в прайсе'].join('\t').replace(/\./g,','))});
   try{await navigator.clipboard.writeText(out.join('\n'));$('copied').textContent='Скопировано — вставьте в Excel'}catch(e){$('copied').textContent='Не удалось скопировать'}
 });
 
