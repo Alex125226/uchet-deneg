@@ -100,7 +100,7 @@ details summary{cursor:pointer;color:var(--blue);font-size:14px;margin-top:8px}
 <div class="steps">
   <section class="card">
     <h2>Фото накладной</h2>
-    <label class="drop" id="iDrop">Нажмите или перетащите фото (можно несколько страниц)
+    <label class="drop" id="iDrop">Нажмите или перетащите фото — каждое фото считается отдельной накладной
       <input type="file" id="iFile" accept="image/*" multiple>
     </label>
     <div class="thumbs" id="thumbs"></div>
@@ -134,11 +134,8 @@ tfoot td{font-weight:800;border-top:2px solid var(--ink)}
 .note{font-size:13px;color:var(--mute);margin-top:10px}
 </style>
 <section id="res">
-  <div class="hdr" id="hdr"></div>
-  <div class="sum" id="sum"></div>
-  <div class="card scroll" style="padding:0">
-    <table class="stack" id="tbl"></table>
-  </div>
+  <style>.inv{margin-bottom:34px}.inv h2{font-size:22px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.inv h2 img{height:46px;border-radius:6px;border:1px solid var(--line)}</style>
+  <div id="invs"></div>
   <p class="note">Цифры в колонках «Кол-во» и «Цена накл.» можно поправить, если фото распознано неточно, — всё пересчитается. Сравнение итогов идёт в целых гривнах (копейки отбрасываются). Позицию из прайса можно выбрать вручную.</p>
   <div class="row" style="margin-top:10px"><button class="btn ghost" id="copy">Копировать таблицу для Excel</button><span class="meta" id="copied"></span></div>
 </section>
@@ -155,8 +152,8 @@ const num=v=>{if(typeof v==='number')return v;const x=parseFloat(String(v??'').r
 const norm=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[іїі]/g,'и').replace(/є/g,'е').replace(/ґ/g,'г').replace(/[^a-zа-я0-9]+/g,' ').trim();
 const STOP=new Set(['кг','шт','тм','гр','уп']);const toks=s=>norm(s).split(' ').filter(t=>t.length>1&&!STOP.has(t));
 
-let price=null,images=[],lines=[],head={};
-const APP_VER='1.5';
+let price=null,images=[],INV=[];
+const APP_VER='1.6';
 const FN='https://fmpktiwswhgimzkargob.supabase.co/functions/v1/sverka',SB_KEY='sb_publishable_ZSAHvaUbBuiC9D2jvCJq3A_K42XZBcS';
 let KEY='',ACCS=[];
 async function api(action,args){
@@ -197,7 +194,7 @@ async function loadPriceFile(f){
     const wb=/\.csv$/i.test(f.name)?XLSX.read(await f.text(),{type:'string'}):XLSX.read(await f.arrayBuffer(),{type:'array'});
     const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
     price=parsePrice(rows,f.name);
-    savePrice();showPrice();if(lines.length){rematch();render()}
+    savePrice();showPrice();if(INV.length){rematch();render()}
   }catch(e){$('pInfo').textContent='Ошибка чтения прайса: '+e.message}
 }
 function savePrice(){try{localStorage.setItem('sverka_price_file',JSON.stringify(price))}catch(e){}}
@@ -215,7 +212,7 @@ function bestMatch(name){
   price.items.forEach((p,i)=>{const s=score(name,p.name);if(s>bs){bs=s;bi=i}});
   return bs>=.34?bi:-1;
 }
-function rematch(){lines.forEach(l=>{if(!l.manual)l.pi=bestMatch(l.name)})}
+function rematch(){INV.forEach(v=>(v.lines||[]).forEach(l=>{if(!l.manual)l.pi=bestMatch(l.name)}))}
 
 /* ---------- фото ---------- */
 async function shrink(file){
@@ -234,14 +231,26 @@ function st(t,err){$('st').textContent=t;$('st').className='status'+(err?' err':
 
 const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(b)});
 async function recognize(){
-  $('go').disabled=true;st('Распознаю накладную… обычно 20–60 секунд');
-  try{
-    const imgs=await Promise.all(images.map(b64));
-    const j=await api('recognize',{images:imgs,catalog:price?price.items.map(p=>({code:p.code,name:p.name})):[]});
-    head={supplier:j.supplier,number:j.number,date:j.date,total:num(j.total)};
-    lines=(j.items||[]).map(x=>{const pi=price&&x.code!=null?price.items.findIndex(p=>p.code&&p.code===String(x.code).trim()):-1;return {name:String(x.name||''),unit:x.unit||'',qty:num(x.qty),price:num(x.price),sum:num(x.sum),pi,manual:pi>=0}});
-    rematch();render();st(`Готово: ${lines.length} позиций`);
-  }catch(e){if(e.message==='key')return logout('Неверный код доступа');st('Ошибка распознавания: '+e.message,true)}
+  $('go').disabled=true;
+  const n=images.length;let done=0;
+  const urls=images.map(b=>URL.createObjectURL(b));
+  INV=images.map((b,k)=>({k,url:urls[k],busy:true,lines:[],head:{}}));render();
+  st(n>1?`Распознаю ${n} накладных… 0 из ${n}`:'Распознаю накладную… обычно 20–60 секунд');
+  const catalog=price?price.items.map(p=>({code:p.code,name:p.name})):[];
+  let keyErr=false;
+  await Promise.all(images.map(async(b,k)=>{
+    const v=INV[k];
+    try{
+      const j=await api('recognize',{images:[await b64(b)],catalog});
+      v.head={supplier:j.supplier,number:j.number,date:j.date,total:num(j.total)};
+      v.lines=(j.items||[]).map(x=>{const pi=price&&x.code!=null?price.items.findIndex(p=>p.code&&p.code===String(x.code).trim()):-1;return {name:String(x.name||''),unit:x.unit||'',qty:num(x.qty),price:num(x.price),sum:num(x.sum),pi,manual:pi>=0}});
+    }catch(e){if(e.message==='key')keyErr=true;v.err=e.message}
+    v.busy=false;done++;rematch();render();
+    if(n>1)st(`Распознаю ${n} накладных… ${done} из ${n}`);
+  }));
+  if(keyErr)return logout('Неверный код доступа');
+  const bad=INV.filter(v=>v.err).length;
+  st(bad?`Готово, но ${bad} из ${n} не распознано — см. ниже`:`Готово: ${n>1?n+' накладных, ':''}${INV.reduce((a,v)=>a+v.lines.length,0)} позиций`,!!bad);
   upd();
 }
 
@@ -259,37 +268,44 @@ function calc(l){
   if(!p)state='warn';else if(low||sumErr)state='bad';
   return {p,q,pn,sumN,pp,diffP,mk,low,sumP:p?q*pp:null,sumErr,state};
 }
+const pct=x=>x==null?'—':(x>0?'+':'')+x.toFixed(1).replace('.',',')+'%';
 function render(){
-  $('res').style.display='block';
+  $('res').style.display=INV.length?'block':'none';
   const opts=price?price.items.map((p,i)=>[i,(p.code?p.code+' · ':'')+p.name]):[];
-  let tN=0,tP=0,bad=0,miss=0;
-  const rows=lines.map((l,i)=>{
-    const c=calc(l);tN+=c.sumN;if(c.p)tP+=c.sumP;
-    if(c.state==='bad')bad++;if(c.state==='warn')miss++;
-    const sel=`<select data-i="${i}" class="pick"><option value="-1">— нет в прайсе —</option>${opts.map(([k,n])=>`<option value="${k}"${k===l.pi?' selected':''}>${esc(n)}</option>`).join('')}</select>`;
-    const tag=c.state==='ok'?'<span class="tag ok">ОК</span>':c.state==='bad'?`<span class="tag bad">${c.low?'прайс ниже накл.':'сумма строки'}</span>`:'<span class="tag warn">не найдено</span>';
-    return `<tr class="${c.state==='ok'?'':c.state}"><td>${i+1}</td><td>${esc(l.name)}<br>${sel}</td>
-<td class="num"><input data-i="${i}" data-f="qty" value="${l.qty??''}" inputmode="decimal"> ${esc(l.unit)}</td>
-<td class="num"><input data-i="${i}" data-f="price" value="${l.price??''}" inputmode="decimal"></td>
+  const optHtml=pi=>`<option value="-1">— нет в прайсе —</option>${opts.map(([k,n])=>`<option value="${k}"${k===pi?' selected':''}>${esc(n)}</option>`).join('')}`;
+  $('invs').innerHTML=INV.map(v=>{
+    const title=`<h2>${INV.length>1?'Накладная '+(v.k+1):'Накладная'}<img src="${v.url}" alt=""></h2>`;
+    if(v.busy)return `<section class="inv">${title}<p class="meta">Распознаю…</p></section>`;
+    if(v.err)return `<section class="inv">${title}<p class="status err">Ошибка распознавания: ${esc(v.err)}</p></section>`;
+    const head=v.head,lines=v.lines;
+    let tN=0,tP=0,tNm=0,bad=0,miss=0;
+    const rows=lines.map((l,i)=>{
+      const c=calc(l);tN+=c.sumN;if(c.p){tP+=c.sumP;tNm+=c.sumN}
+      if(c.state==='bad')bad++;if(c.state==='warn')miss++;
+      const tag=c.state==='ok'?'<span class="tag ok">ОК</span>':c.state==='bad'?`<span class="tag bad">${c.low?'прайс ниже накл.':'сумма строки'}</span>`:'<span class="tag warn">не найдено</span>';
+      const d=`data-k="${v.k}" data-i="${i}"`;
+      return `<tr class="${c.state==='ok'?'':c.state}"><td>${i+1}</td><td>${esc(l.name)}<br><select ${d} class="pick">${optHtml(l.pi)}</select></td>
+<td class="num"><input ${d} data-f="qty" value="${l.qty??''}" inputmode="decimal"> ${esc(l.unit)}</td>
+<td class="num"><input ${d} data-f="price" value="${l.price??''}" inputmode="decimal"></td>
 <td class="num">${fmt(c.pp)}</td>
 <td class="num ${c.low?'d-bad':''}">${c.diffP==null?'—':(c.diffP>0?'+':'')+fmt(c.diffP)}</td>
-<td class="num ${c.low?'d-bad':''}"><b>${c.mk==null?'—':(c.mk>0?'+':'')+c.mk.toFixed(1).replace('.',',')+'%'}</b></td>
+<td class="num ${c.low?'d-bad':''}"><b>${pct(c.mk)}</b></td>
 <td class="num ${c.sumErr?'d-bad':''}">${fmt(c.sumN)}${c.sumErr?`<br><small>в накл. ${fmt(l.sum)}</small>`:''}</td>
 <td class="num">${c.sumP==null?'—':fmt(c.sumP)}</td>
 <td>${tag}</td></tr>`;
-  }).join('');
-  const docT=head.total!=null?head.total:tN;
-  const tNm=lines.reduce((a,l)=>{const c=calc(l);return a+(c.p?c.sumN:0)},0);
-  const tMk=tNm>0?(tP/tNm-1)*100:null;
-  const totOk=Math.trunc(docT)===Math.trunc(tN)&&!bad&&!miss;
-  $('tbl').innerHTML=`<thead><tr><th>№</th><th>Товар / позиция прайса</th><th class="num">Кол-во</th><th class="num">Цена накл. за кг</th><th class="num">Цена прайс за кг</th><th class="num">Наценка ₴/кг</th><th class="num">Наценка %</th><th class="num">Сумма накл.</th><th class="num">Сумма по прайсу</th><th>Статус</th></tr></thead><tbody>${rows}</tbody>
-<tfoot><tr><td></td><td>Итого</td><td></td><td></td><td></td><td></td><td class="num"><b>${tMk==null?'':(tMk>0?'+':'')+tMk.toFixed(1).replace('.',',')+'%'}</b></td><td class="num">${fmt0(tN)}</td><td class="num">${fmt0(tP)}</td><td></td></tr></tfoot>`;
-  $('hdr').innerHTML=[['Поставщик',head.supplier],['№',head.number],['Дата',head.date]].filter(x=>x[1]).map(([k,v])=>`<span><span class="meta">${k}:</span> <b>${esc(v)}</b></span>`).join('');
-  const diff=Math.trunc(tP)-Math.trunc(tNm);
-  $('sum').innerHTML=`
-<div class="kpi stamp ${totOk?'ok':'bad'}"><span>${totOk?'Накладная в порядке':'Есть расхождения'}</span><b>${totOk?'✓ ОК':bad+miss+' поз.'}</b><span>${bad} с ценой в прайсе ниже накладной или ошибкой суммы, ${miss} не найдено в прайсе</span></div>
+    }).join('');
+    const docT=head.total!=null?head.total:tN;
+    const tMk=tNm>0?(tP/tNm-1)*100:null;
+    const totOk=Math.trunc(docT)===Math.trunc(tN)&&!bad&&!miss;
+    const diff=Math.trunc(tP)-Math.trunc(tNm);
+    const hdr=[['Поставщик',head.supplier],['№',head.number],['Дата',head.date]].filter(x=>x[1]).map(([k,x])=>`<span><span class="meta">${k}:</span> <b>${esc(x)}</b></span>`).join('');
+    return `<section class="inv">${title}<div class="hdr">${hdr}</div>
+<div class="sum"><div class="kpi stamp ${totOk?'ok':'bad'}"><span>${totOk?'Накладная в порядке':'Есть расхождения'}</span><b>${totOk?'✓ ОК':bad+miss+' поз.'}</b><span>${bad} с ценой в прайсе ниже накладной или ошибкой суммы, ${miss} не найдено в прайсе</span></div>
 <div class="kpi ${Math.trunc(docT)!==Math.trunc(tN)?'stamp bad':''}"><span>Итог по накладной</span><b>${fmt0(docT)} ₴</b><span>сумма строк: ${fmt0(tN)} ₴</span></div>
-<div class="kpi"><span>По прайсу (продажа)</span><b>${fmt0(tP)} ₴</b><span>наценка ${diff>0?'+':''}${diff.toLocaleString('ru-RU')} ₴</span></div>`;
+<div class="kpi"><span>По прайсу (продажа)</span><b>${fmt0(tP)} ₴</b><span>наценка ${diff>0?'+':''}${diff.toLocaleString('ru-RU')} ₴</span></div></div>
+<div class="card scroll" style="padding:0"><table class="stack"><thead><tr><th>№</th><th>Товар / позиция прайса</th><th class="num">Кол-во</th><th class="num">Цена накл. за кг</th><th class="num">Цена прайс за кг</th><th class="num">Наценка ₴/кг</th><th class="num">Наценка %</th><th class="num">Сумма накл.</th><th class="num">Сумма по прайсу</th><th>Статус</th></tr></thead><tbody>${rows}</tbody>
+<tfoot><tr><td></td><td>Итого</td><td></td><td></td><td></td><td></td><td class="num"><b>${tMk==null?'':pct(tMk)}</b></td><td class="num">${fmt0(tN)}</td><td class="num">${fmt0(tP)}</td><td></td></tr></tfoot></table></div></section>`;
+  }).join('');
 }
 
 /* ---------- события ---------- */
@@ -300,22 +316,24 @@ function dropZone(z,inp,fn){
   z.addEventListener('drop',e=>{e.preventDefault();z.classList.remove('over');fn([...e.dataTransfer.files])});
 }
 dropZone($('pDrop'),$('pFile'),fs=>fs[0]&&loadPriceFile(fs[0]));
-dropZone($('iDrop'),$('iFile'),fs=>{images=[];lines=[];$('res').style.display='none';addImages(fs)});
+dropZone($('iDrop'),$('iFile'),fs=>{images=[];INV=[];render();addImages(fs)});
 $('go').addEventListener('click',recognize);
-$('tbl').addEventListener('change',e=>{
-  const i=+e.target.dataset.i;if(isNaN(i))return;
-  if(e.target.classList.contains('pick')){lines[i].pi=+e.target.value;lines[i].manual=true}
-  else{lines[i][e.target.dataset.f]=num(e.target.value)}
+$('invs').addEventListener('change',e=>{
+  const k=+e.target.dataset.k,i=+e.target.dataset.i;if(isNaN(i)||!INV[k])return;
+  const l=INV[k].lines[i];
+  if(e.target.classList.contains('pick')){l.pi=+e.target.value;l.manual=true}
+  else{l[e.target.dataset.f]=num(e.target.value)}
   render();
 });
 $('copy').addEventListener('click',async()=>{
   const out=[['№','Товар','Позиция прайса','Кол-во','Цена накл.','Цена прайс','Наценка %','Сумма накл.','Сумма по прайсу','Статус'].join('\t')];
-  lines.forEach((l,i)=>{const c=calc(l);out.push([i+1,l.name,c.p?c.p.name:'',l.qty,l.price,c.pp??'',c.mk==null?'':c.mk.toFixed(1),c.sumN.toFixed(2),c.sumP!=null?c.sumP.toFixed(2):'',c.state==='ok'?'ОК':c.state==='bad'?(c.low?'прайс ниже накл.':'сумма строки'):'нет в прайсе'].join('\t').replace(/\./g,','))});
+  INV.forEach(v=>{if(!v.lines.length)return;out.push('');out.push(['Накладная '+(v.k+1),v.head.supplier||'','№ '+(v.head.number||''),v.head.date||''].join('\t'));
+  v.lines.forEach((l,i)=>{const c=calc(l);out.push([i+1,l.name,c.p?c.p.name:'',l.qty,l.price,c.pp??'',c.mk==null?'':c.mk.toFixed(1),c.sumN.toFixed(2),c.sumP!=null?c.sumP.toFixed(2):'',c.state==='ok'?'ОК':c.state==='bad'?(c.low?'прайс ниже накл.':'сумма строки'):'нет в прайсе'].join('\t').replace(/\./g,','))})});
   try{await navigator.clipboard.writeText(out.join('\n'));$('copied').textContent='Скопировано — вставьте в Excel'}catch(e){$('copied').textContent='Не удалось скопировать'}
 });
 
 /* ---------- аккаунты и вход ---------- */
-function setPrice(name,d){price=d.items&&d.items.length?{file:name,at:d.at,items:d.items}:null;showPrice();if(lines.length){rematch();render()}}
+function setPrice(name,d){price=d.items&&d.items.length?{file:name,at:d.at,items:d.items}:null;showPrice();if(INV.length){rematch();render()}}
 async function pickAcc(){
   const n=$('acc').value;$('refresh').disabled=!n;if(!n)return;
   try{localStorage.setItem('sverka_acc',n)}catch(e){}
