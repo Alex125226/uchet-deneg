@@ -153,7 +153,7 @@ const norm=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[іїі]/
 const STOP=new Set(['кг','шт','тм','гр','уп']);const toks=s=>norm(s).split(' ').filter(t=>t.length>1&&!STOP.has(t));
 
 let price=null,images=[],INV=[];
-const APP_VER='1.6';
+const APP_VER='1.7';
 const FN='https://fmpktiwswhgimzkargob.supabase.co/functions/v1/sverka',SB_KEY='sb_publishable_ZSAHvaUbBuiC9D2jvCJq3A_K42XZBcS';
 let KEY='',ACCS=[];
 async function api(action,args){
@@ -243,7 +243,7 @@ async function recognize(){
     try{
       const j=await api('recognize',{images:[await b64(b)],catalog});
       v.head={supplier:j.supplier,number:j.number,date:j.date,total:num(j.total)};
-      v.lines=(j.items||[]).map(x=>{const pi=price&&x.code!=null?price.items.findIndex(p=>p.code&&p.code===String(x.code).trim()):-1;return {name:String(x.name||''),unit:x.unit||'',qty:num(x.qty),price:num(x.price),sum:num(x.sum),pi,manual:pi>=0}});
+      v.lines=(j.items||[]).map(x=>{const pi=price&&x.code!=null?price.items.findIndex(p=>p.code&&p.code===String(x.code).trim()):-1;return {name:String(x.name||''),unit:x.unit||'',qty:num(x.qty),kg:num(x.kg)||1,price:num(x.price),sum:num(x.sum),pi,manual:pi>=0}});
     }catch(e){if(e.message==='key')keyErr=true;v.err=e.message}
     v.busy=false;done++;rematch();render();
     if(n>1)st(`Распознаю ${n} накладных… ${done} из ${n}`);
@@ -258,7 +258,8 @@ async function recognize(){
 function calc(l){
   const p=l.pi>=0&&price?price.items[l.pi]:null;
   const q=l.qty??0,pn=l.price??0;
-  const sumN=q*pn;
+  const w=q*(l.kg||1);
+  const sumN=w*pn;
   const pp=p?p.price:null;
   const diffP=p?pp-pn:null;
   const mk=p&&pn>0?(pp/pn-1)*100:null;
@@ -266,7 +267,7 @@ function calc(l){
   const sumErr=l.sum!=null&&Math.abs(l.sum-sumN)>=1;
   let state='ok';
   if(!p)state='warn';else if(low||sumErr)state='bad';
-  return {p,q,pn,sumN,pp,diffP,mk,low,sumP:p?q*pp:null,sumErr,state};
+  return {p,q,pn,sumN,pp,diffP,mk,low,sumP:p?w*pp:null,sumErr,state};
 }
 const pct=x=>x==null?'—':(x>0?'+':'')+x.toFixed(1).replace('.',',')+'%';
 function render(){
@@ -285,7 +286,7 @@ function render(){
       const tag=c.state==='ok'?'<span class="tag ok">ОК</span>':c.state==='bad'?`<span class="tag bad">${c.low?'прайс ниже накл.':'сумма строки'}</span>`:'<span class="tag warn">не найдено</span>';
       const d=`data-k="${v.k}" data-i="${i}"`;
       return `<tr class="${c.state==='ok'?'':c.state}"><td>${i+1}</td><td>${esc(l.name)}<br><select ${d} class="pick">${optHtml(l.pi)}</select></td>
-<td class="num"><input ${d} data-f="qty" value="${l.qty??''}" inputmode="decimal"> ${esc(l.unit)}</td>
+<td class="num"><input ${d} data-f="qty" value="${l.qty??''}" inputmode="decimal"> ${esc(l.unit)}${(l.kg||1)!==1?`<br><small class="meta">× ${String(l.kg).replace('.',',')} кг = ${fmt(c.q*l.kg)} кг</small>`:''}</td>
 <td class="num"><input ${d} data-f="price" value="${l.price??''}" inputmode="decimal"></td>
 <td class="num">${fmt(c.pp)}</td>
 <td class="num ${c.low?'d-bad':''}">${c.diffP==null?'—':(c.diffP>0?'+':'')+fmt(c.diffP)}</td>
