@@ -153,7 +153,7 @@ const norm=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[іїі]/
 const STOP=new Set(['кг','шт','тм','гр','уп']);const toks=s=>norm(s).split(' ').filter(t=>t.length>1&&!STOP.has(t));
 
 let price=null,images=[],INV=[];
-const APP_VER='1.8';
+const APP_VER='1.9';
 const FN='https://fmpktiwswhgimzkargob.supabase.co/functions/v1/sverka',SB_KEY='sb_publishable_ZSAHvaUbBuiC9D2jvCJq3A_K42XZBcS';
 let KEY='',ACCS=[];
 async function api(action,args){
@@ -358,6 +358,7 @@ async function boot(){
     $('login').hidden=true;
     if(!ACCS.length){$('acc').innerHTML='<option value="">Аккаунты Checkbox не настроены</option>';$('pInfo').textContent=d.admin?'Добавьте аккаунты в «Настройках»':'Аккаунты ещё не настроены администратором';if(d.admin)openSet();return}
     let last='';try{last=localStorage.getItem('sverka_acc')||''}catch(e){}
+    if(!ACCS.some(a=>a.name===last))last=d.default||'';
     $('acc').innerHTML='<option value="">— выберите аккаунт —</option>'+ACCS.map(a=>`<option value="${esc(a.name)}"${a.name===last?' selected':''}>${esc(a.name)}${a.n?' · '+a.n+' поз.':''}</option>`).join('');
     upd();if($('acc').value)pickAcc();
   }catch(e){if(e.message==='key')logout('Неверный код доступа');else{$('login').hidden=true;st('Нет связи с сервером: '+e.message,true)}}

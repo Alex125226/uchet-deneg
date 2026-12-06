@@ -15,7 +15,7 @@ type Acc = { name: string; login: string; password: string; license_key?: string
 const CB = "https://api.checkbox.ua/api/v1";
 const CB_H = { "X-Client-Name": "Sverka-nakladnyh", "X-Client-Version": "1.0", accept: "application/json" };
 
-type Cfg = { user_key: string; admin_key: string; accounts: Acc[]; anthropic_key: string | null };
+type Cfg = { user_key: string; admin_key: string; accounts: Acc[]; anthropic_key: string | null; default_account: string | null };
 const db = () => createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
 async function loadGoods(acc: Acc) {
@@ -141,9 +141,11 @@ Deno.serve(async (req) => {
     if (body.action === "accounts") {
       const { data } = await sb.from("sverka_prices").select("account,updated_at,items");
       const info = Object.fromEntries((data || []).map((r) => [r.account, { at: r.updated_at, n: (r.items || []).length }]));
-      return json({ admin, accounts: accs.map((a) => ({ name: a.name, ...(info[a.name] || {}) })) });
+      return json({ admin, default: cfg.default_account || (accs[0]?.name ?? null), accounts: accs.map((a) => ({ name: a.name, ...(info[a.name] || {}) })) });
     }
     if (body.action === "prices") {
+      if (body.account && body.account !== cfg.default_account && accs.some((a) => a.name === body.account))
+        await sb.from("sverka_config").update({ default_account: body.account }).eq("id", 1);
       const { data } = await sb.from("sverka_prices").select("items,updated_at").eq("account", body.account).maybeSingle();
       return json({ items: data?.items || [], at: data?.updated_at || null });
     }
