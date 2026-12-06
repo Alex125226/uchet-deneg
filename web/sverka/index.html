@@ -46,7 +46,7 @@ input,select{font:inherit;font-size:16px;min-height:40px;padding:4px 8px;border:
 <input id="l-key" type="password" autocomplete="current-password" placeholder="Код доступа"><button class="btn" id="l-go">Войти</button><p class="status err" id="l-err"></p></div></div>
 <div class="wrap">
 <h1>Сверка приходных накладных</h1>
-<p class="sub">Выберите аккаунт Checkbox — прайс берётся оттуда и хранится до следующего обновления. Затем фото накладной: позиции распознаются, цены сверяются с прайсом, итог считается без копеек. <span id="ver" class="meta"></span> <button class="btn ghost" id="setBtn" hidden style="min-height:32px;padding:0 10px;font-size:13px">Настройки</button> <button class="btn ghost" id="logout" style="min-height:32px;padding:0 10px;font-size:13px">Выйти</button></p>
+<p class="sub"><span id="ver" class="meta"></span> <button class="btn ghost" id="setBtn" hidden style="min-height:32px;padding:0 10px;font-size:13px">Настройки</button> <button class="btn ghost" id="logout" style="min-height:32px;padding:0 10px;font-size:13px">Выйти</button></p>
 <style>
 #settings{margin-bottom:20px}
 .accrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr)) 44px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -153,7 +153,7 @@ const norm=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[іїі]/
 const STOP=new Set(['кг','шт','тм','гр','уп']);const toks=s=>norm(s).split(' ').filter(t=>t.length>1&&!STOP.has(t));
 
 let price=null,images=[],INV=[];
-const APP_VER='1.9';
+const APP_VER='2.0';
 const FN='https://fmpktiwswhgimzkargob.supabase.co/functions/v1/sverka',SB_KEY='sb_publishable_ZSAHvaUbBuiC9D2jvCJq3A_K42XZBcS';
 let KEY='',ACCS=[];
 async function api(action,args){
