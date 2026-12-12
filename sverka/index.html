@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сверка накладных</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1c4fd8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: деловой, спокойный, как бухгалтерская ведомость
+   IDEA: приходная накладная с карандашными пометками проверяющего
+   PICTURE: сама таблица сверки с крупным итогом-штампом
+   COLOUR and TYPE: белая бумага, тёмные чернила, синий карандаш, красный штамп; Golos Text
+   LAYOUT: шаги 1-2 сверху в одну колонку, ниже итог и таблица */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#101317);--paper:light-dark(#fff,#181c22);--ink:light-dark(#141a22,#e8ecf1);--mute:light-dark(#5b6573,#9aa5b3);--line:light-dark(#dde1e7,#2a313b);--blue:light-dark(#1c4fd8,#7da2ff);--ok:light-dark(#127a3d,#5fd18e);--okbg:light-dark(#e7f6ed,#13291d);--bad:light-dark(#c4161c,#ff6b6b);--badbg:light-dark(#fdeaea,#341719);--warn:light-dark(#9a5b00,#f2b54b);--warnbg:light-dark(#fff4df,#30250f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,40px) max(4vw,14px)}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance}
+h2{font-size:19px;margin:0 0 10px}
+.sub{color:var(--mute);margin:0 0 22px;max-width:70ch}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px}
+.btn{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--blue);background:var(--blue);color:#fff;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--blue)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input,select{font:inherit;font-size:16px;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#login{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:9;padding:20px}
+#login[hidden]{display:none}
+#login .card{max-width:380px;width:100%;display:grid;gap:12px}
+</style>
+<div id="login" hidden><div class="card"><h2 style="font-size:24px">Сверка накладных</h2><p class="meta" style="margin:0">Введите код доступа. Его выдаёт руководитель.</p>
+<input id="l-key" type="password" autocomplete="current-password" placeholder="Код доступа"><button class="btn" id="l-go">Войти</button><p class="status err" id="l-err"></p></div></div>
+<div class="wrap">
+<h1>Сверка приходных накладных</h1>
+<p class="sub"><span id="ver" class="meta"></span> <button class="btn ghost" id="setBtn" hidden style="min-height:32px;padding:0 10px;font-size:13px">Настройки</button> <button class="btn ghost" id="logout" style="min-height:32px;padding:0 10px;font-size:13px">Выйти</button></p>
+<style>
+#settings{margin-bottom:20px}
+.accrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr)) 44px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.accrow label{font-size:12px;color:var(--mute);display:grid;gap:3px}
+.del{min-height:40px;border:1px solid var(--line);background:none;color:var(--bad);border-radius:8px;font-size:18px;cursor:pointer}
+</style>
+<section class="card" id="settings" hidden>
+  <h2>Настройки (видит только администратор)</h2>
+  <p class="meta" style="margin-top:0">Аккаунты Checkbox: логин и пароль кассира, ключ ліцензії каси. Пароли хранятся на сервере и сюда обратно не показываются — пустое поле пароля оставляет прежний.</p>
+  <div id="accRows"></div>
+  <div class="row" style="margin:10px 0 18px"><button class="btn ghost" id="addAcc">+ Аккаунт</button></div>
+  <label class="meta" for="ck">Ключ Claude API (для распознавания фото)</label>
+  <input id="ck" type="password" autocomplete="off" style="width:100%;margin:4px 0 14px">
+  <div class="row"><button class="btn" id="saveSet">Сохранить</button><button class="btn ghost" id="closeSet">Закрыть</button><span class="meta" id="setSt"></span></div>
+</section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;margin-bottom:20px}
+.stepn{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;font-weight:800;font-size:14px;margin-right:8px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:16px;text-align:center;color:var(--mute);margin:10px 0;cursor:pointer}
+.drop.over{border-color:var(--blue);color:var(--blue)}
+.drop input{display:none}
+.meta{font-size:14px;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.thumbs img{height:72px;border-radius:6px;border:1px solid var(--line)}
+.status{font-size:14px;margin-top:8px;min-height:21px}
+.status.err{color:var(--bad)}
+details summary{cursor:pointer;color:var(--blue);font-size:14px;margin-top:8px}
+</style>
+<style>
+.pbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:16px;font-size:14px}
+.pbar b{font-size:14px}
+.pbar select{min-height:36px;font-size:15px;max-width:240px}
+.pbar .btn{min-height:36px;padding:0 12px;font-size:14px}
+.pbar details[open]{flex-basis:100%}
+.pbar details[open]{padding-bottom:6px}
+.pbar summary{margin:0;display:inline-block;margin-right:14px}
+</style>
+<div class="pbar">
+  <b>Прайс Checkbox:</b>
+  <select id="acc"><option value="">Загрузка аккаунтов…</option></select>
+  <button class="btn ghost" id="refresh" disabled title="Обновить из Checkbox">⟳ Обновить</button>
+  <span class="meta" id="pInfo">Прайс не загружен</span>
+  <details><summary>Позиции прайса</summary><div class="scroll" style="max-height:280px;margin-top:8px"><table id="pTable"></table></div></details>
+  <details><summary>Загрузить файл вручную</summary>
+    <label class="drop" id="pDrop">Выгрузка товаров Checkbox (goods.csv / .xlsx)
+      <input type="file" id="pFile" accept=".xlsx,.xls,.csv">
+    </label></details>
+</div>
+<div class="steps">
+  <section class="card">
+    <h2>Фото накладной</h2>
+    <label class="drop" id="iDrop">Нажмите или перетащите фото — каждое фото считается отдельной накладной
+      <input type="file" id="iFile" accept="image/*" multiple>
+    </label>
+    <div class="thumbs" id="thumbs"></div>
+    <div class="row">
+      <button class="btn" id="go" disabled>Распознать и проверить</button>
+    </div>
+    <div class="status" id="st"></div>
+  </section>
+</div>
+
+<style>
+#res{display:none}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px}
+.kpi b{display:block;font-size:clamp(24px,3vw,32px);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{font-size:14px;color:var(--mute)}
+.stamp{border-width:2px}
+.stamp.ok{border-color:var(--ok);background:var(--okbg)}.stamp.ok b{color:var(--ok)}
+.stamp.bad{border-color:var(--bad);background:var(--badbg)}.stamp.bad b{color:var(--bad)}
+.hdr{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:12px;font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;background:var(--paper);position:sticky;top:0}
+td input{width:80px;min-height:34px;text-align:right;padding:2px 6px}
+td select{max-width:240px;min-height:34px;font-size:14px}
+tr.bad td{background:var(--badbg)}tr.warn td{background:var(--warnbg)}
+.tag{font-size:12px;font-weight:600;padding:2px 7px;border-radius:20px;white-space:nowrap}
+.tag.ok{color:var(--ok);background:var(--okbg)}.tag.bad{color:var(--bad);background:var(--badbg)}.tag.warn{color:var(--warn);background:var(--warnbg)}
+.d-bad{color:var(--bad);font-weight:600}
+tfoot td{font-weight:800;border-top:2px solid var(--ink)}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+</style>
+<section id="res">
+  <style>.inv{margin-bottom:34px}.inv h2{font-size:22px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.inv h2 img{height:46px;border-radius:6px;border:1px solid var(--line)}</style>
+  <div id="invs"></div>
+  <p class="note">Цифры в колонках «Кол-во» и «Цена накл.» можно поправить, если фото распознано неточно, — всё пересчитается. Сравнение итогов идёт в целых гривнах (копейки отбрасываются). Позицию из прайса можно выбрать вручную.</p>
+  <div class="row" style="margin-top:10px"><button class="btn ghost" id="copy">Копировать таблицу для Excel</button><span class="meta" id="copied"></span></div>
+</section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>(n==null||isNaN(n))?'—':n.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmt0=n=>(n==null||isNaN(n))?'—':Math.trunc(n).toLocaleString('ru-RU');
+const num=v=>{if(typeof v==='number')return v;const x=parseFloat(String(v??'').replace(/\s/g,'').replace(',','.'));return isNaN(x)?null:x};
+const norm=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[іїі]/g,'и').replace(/є/g,'е').replace(/ґ/g,'г').replace(/[^a-zа-я0-9]+/g,' ').trim();
+const STOP=new Set(['кг','шт','тм','гр','уп']);const toks=s=>norm(s).split(' ').filter(t=>t.length>1&&!STOP.has(t));
+
+let price=null,images=[],INV=[];
+const APP_VER='2.0';
+const FN='https://fmpktiwswhgimzkargob.supabase.co/functions/v1/sverka',SB_KEY='sb_publishable_ZSAHvaUbBuiC9D2jvCJq3A_K42XZBcS';
+let KEY='',ACCS=[];
+async function api(action,args){
+  const r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY,'x-key':KEY},body:JSON.stringify(Object.assign({action},args||{}))});
+  let d={};try{d=await r.json()}catch(e){}
+  if(r.status===401)throw new Error('key');
+  if(!r.ok||d.error)throw new Error(d.error||('HTTP '+r.status));
+  return d;
+}
+
+/* ---------- прайс ---------- */
+function showPrice(){
+  if(!price){$('pInfo').textContent='Прайс не загружен';$('pTable').innerHTML='';upd();return}
+  $('pInfo').textContent=`${price.file} · ${price.items.length} позиций · обновлён ${new Date(price.at).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}`;
+  $('pTable').innerHTML='<tr><th>Код</th><th>Наименование</th><th class="num">Цена</th></tr>'+price.items.map(p=>`<tr><td>${esc(p.code)}</td><td>${esc(p.name)}</td><td class="num">${fmt(p.price)}</td></tr>`).join('');
+  upd();
+}
+function findCol(hdr,keys){return hdr.findIndex(h=>keys.some(k=>norm(h).includes(k)))}
+function parsePrice(rows,file){
+  let hi=rows.findIndex(r=>r.some(c=>/ім.я товару|наимен|назв|товар|номенкл/i.test(String(c))));
+  if(hi<0)hi=0;
+  const hdr=rows[hi].map(c=>String(c??''));
+  let cn=hdr.findIndex(h=>/ім.я товару|наимен|назв/i.test(h));if(cn<0)cn=findCol(hdr,['товар','номенкл']);
+  const cc=hdr.findIndex(h=>/^\s*код\s*$/i.test(h)),cg=hdr.findIndex(h=>/груп/i.test(h));
+  let cp=hdr.findIndex(h=>/цена|цина|ціна|price|вартіст|вартист/i.test(h));
+  if(cn<0)cn=0;if(cp<0)cp=hdr.findIndex((h,i)=>i>cn&&rows.slice(hi+1,hi+6).some(r=>num(r[i])!=null));
+  const items=[];
+  for(const r of rows.slice(hi+1)){
+    const name=String(r[cn]??'').trim(),p=num(r[cp]);
+    if(!name||p==null)continue;
+    items.push({name,price:p,code:cc>=0?String(r[cc]).trim():'',group:cg>=0?String(r[cg]).trim():''});
+  }
+  if(!items.length)throw new Error('Не нашёл строки с наименованием и ценой');
+  return {file,at:Date.now(),items};
+}
+async function loadPriceFile(f){
+  try{
+    const wb=/\.csv$/i.test(f.name)?XLSX.read(await f.text(),{type:'string'}):XLSX.read(await f.arrayBuffer(),{type:'array'});
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
+    price=parsePrice(rows,f.name);
+    savePrice();showPrice();if(INV.length){rematch();render()}
+  }catch(e){$('pInfo').textContent='Ошибка чтения прайса: '+e.message}
+}
+function savePrice(){try{localStorage.setItem('sverka_price_file',JSON.stringify(price))}catch(e){}}
+
+/* ---------- сопоставление ---------- */
+function score(a,b){
+  const A=toks(a),B=toks(b);if(!A.length||!B.length)return 0;
+  let hit=0;for(const t of A){if(B.some(u=>u===t||(t.length>3&&u.length>3&&(u.startsWith(t.slice(0,4))||t.startsWith(u.slice(0,4))))))hit++}
+  const numsA=A.filter(t=>/\d/.test(t)),numsB=B.filter(t=>/\d/.test(t));
+  let pen=0;for(const n of numsA)if(numsB.length&&!numsB.includes(n))pen+=.15;
+  return hit/Math.max(A.length,B.length)-pen;
+}
+function bestMatch(name){
+  if(!price)return -1;let bi=-1,bs=0;
+  price.items.forEach((p,i)=>{const s=score(name,p.name);if(s>bs){bs=s;bi=i}});
+  return bs>=.34?bi:-1;
+}
+function rematch(){INV.forEach(v=>(v.lines||[]).forEach(l=>{if(!l.manual)l.pi=bestMatch(l.name)}))}
+
+/* ---------- фото ---------- */
+async function shrink(file){
+  const img=await createImageBitmap(file);const k=Math.min(1,2000/Math.max(img.width,img.height));
+  const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return new Promise(r=>c.toBlob(r,'image/jpeg',.88));
+}
+async function addImages(files){
+  for(const f of files){if(!f.type.startsWith('image/'))continue;const b=await shrink(f);images.push(b)}
+  $('thumbs').innerHTML='';images.forEach(b=>{const i=document.createElement('img');i.src=URL.createObjectURL(b);$('thumbs').append(i)});
+  upd();
+}
+function upd(){$('go').disabled=!images.length||!KEY}
+function st(t,err){$('st').textContent=t;$('st').className='status'+(err?' err':'')}
+
+const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(b)});
+async function recognize(){
+  $('go').disabled=true;
+  const n=images.length;let done=0;
+  const urls=images.map(b=>URL.createObjectURL(b));
+  INV=images.map((b,k)=>({k,url:urls[k],busy:true,lines:[],head:{}}));render();
+  st(n>1?`Распознаю ${n} накладных… 0 из ${n}`:'Распознаю накладную… обычно 20–60 секунд');
+  const catalog=price?price.items.map(p=>({code:p.code,name:p.name})):[];
+  let keyErr=false;
+  await Promise.all(images.map(async(b,k)=>{
+    const v=INV[k];
+    try{
+      const j=await api('recognize',{images:[await b64(b)],catalog});
+      v.head={supplier:j.supplier,number:j.number,date:j.date,total:num(j.total)};v.crossed=Array.isArray(j.crossed)?j.crossed:[];
+      v.lines=(j.items||[]).map(x=>{const pi=price&&x.code!=null?price.items.findIndex(p=>p.code&&p.code===String(x.code).trim()):-1;return {name:String(x.name||''),unit:x.unit||'',qty:num(x.qty),kg:num(x.kg)||1,pack:num(x.pack_kg),fix:!!x.corrected,note:x.note?String(x.note):'',price:num(x.price),sum:num(x.sum),pi,manual:pi>=0}});
+    }catch(e){if(e.message==='key')keyErr=true;v.err=e.message}
+    v.busy=false;done++;rematch();render();
+    if(n>1)st(`Распознаю ${n} накладных… ${done} из ${n}`);
+  }));
+  if(keyErr)return logout('Неверный код доступа');
+  const bad=INV.filter(v=>v.err).length;
+  st(bad?`Готово, но ${bad} из ${n} не распознано — см. ниже`:`Готово: ${n>1?n+' накладных, ':''}${INV.reduce((a,v)=>a+v.lines.length,0)} позиций`,!!bad);
+  upd();
+}
+
+/* ---------- расчёт ---------- */
+function calc(l){
+  const p=l.pi>=0&&price?price.items[l.pi]:null;
+  const q=l.qty??0,pn=l.price??0;
+  const w=q*(l.kg||1);
+  const sumN=w*pn;
+  const pp=p?p.price:null;
+  const diffP=p?pp-pn:null;
+  const mk=p&&pn>0?(pp/pn-1)*100:null;
+  const low=!!p&&pp<pn-0.004;
+  const sumErr=l.sum!=null&&Math.abs(l.sum-sumN)>=1;
+  let state='ok';
+  if(!p)state='warn';else if(low||sumErr)state='bad';
+  return {p,q,pn,sumN,pp,diffP,mk,low,sumP:p?w*pp:null,sumErr,state};
+}
+const pct=x=>x==null?'—':(x>0?'+':'')+x.toFixed(1).replace('.',',')+'%';
+function render(){
+  $('res').style.display=INV.length?'block':'none';
+  const opts=price?price.items.map((p,i)=>[i,(p.code?p.code+' · ':'')+p.name]):[];
+  const optHtml=pi=>`<option value="-1">— нет в прайсе —</option>${opts.map(([k,n])=>`<option value="${k}"${k===pi?' selected':''}>${esc(n)}</option>`).join('')}`;
+  $('invs').innerHTML=INV.map(v=>{
+    const title=`<h2>${INV.length>1?'Накладная '+(v.k+1):'Накладная'}<img src="${v.url}" alt=""></h2>`;
+    if(v.busy)return `<section class="inv">${title}<p class="meta">Распознаю…</p></section>`;
+    if(v.err)return `<section class="inv">${title}<p class="status err">Ошибка распознавания: ${esc(v.err)}</p></section>`;
+    const head=v.head,lines=v.lines;
+    let tN=0,tP=0,tNm=0,bad=0,miss=0;
+    const rows=lines.map((l,i)=>{
+      const c=calc(l);tN+=c.sumN;if(c.p){tP+=c.sumP;tNm+=c.sumN}
+      if(c.state==='bad')bad++;if(c.state==='warn')miss++;
+      const tag=c.state==='ok'?'<span class="tag ok">ОК</span>':c.state==='bad'?`<span class="tag bad">${c.low?'прайс ниже накл.':'сумма строки'}</span>`:'<span class="tag warn">не найдено</span>';
+      const d=`data-k="${v.k}" data-i="${i}"`;
+      const fixTag=l.fix?`<span class="tag warn">исправлено от руки${l.note?': '+esc(l.note):''}</span><br>`:'';
+      const packWarn=l.pack&&(l.kg||1)===1&&!/кг/i.test(l.unit||'')?`<span class="tag warn">в названии ${String(l.pack).replace('.',',')} кг — проверьте ед.</span><br>`:'';
+      return `<tr class="${c.state==='ok'?'':c.state}"><td>${i+1}</td><td>${esc(l.name)}<br>${fixTag}${packWarn}<select ${d} class="pick">${optHtml(l.pi)}</select></td>
+<td class="num"><input ${d} data-f="qty" value="${l.qty??''}" inputmode="decimal"> ${esc(l.unit)}${(l.kg||1)!==1?`<br><small class="meta">× ${String(l.kg).replace('.',',')} кг = ${fmt(c.q*l.kg)} кг</small>`:''}</td>
+<td class="num"><input ${d} data-f="price" value="${l.price??''}" inputmode="decimal"></td>
+<td class="num">${fmt(c.pp)}</td>
+<td class="num ${c.low?'d-bad':''}">${c.diffP==null?'—':(c.diffP>0?'+':'')+fmt(c.diffP)}</td>
+<td class="num ${c.low?'d-bad':''}"><b>${pct(c.mk)}</b></td>
+<td class="num ${c.sumErr?'d-bad':''}">${fmt(c.sumN)}${c.sumErr?`<br><small>в накл. ${fmt(l.sum)}</small>`:''}</td>
+<td class="num">${c.sumP==null?'—':fmt(c.sumP)}</td>
+<td>${tag}</td></tr>`;
+    }).join('');
+    const docT=head.total!=null?head.total:tN;
+    const tMk=tNm>0?(tP/tNm-1)*100:null;
+    const totOk=Math.trunc(docT)===Math.trunc(tN)&&!bad&&!miss;
+    const diff=Math.trunc(tP)-Math.trunc(tNm);
+    const hdr=[['Поставщик',head.supplier],['№',head.number],['Дата',head.date]].filter(x=>x[1]).map(([k,x])=>`<span><span class="meta">${k}:</span> <b>${esc(x)}</b></span>`).join('');
+    return `<section class="inv">${title}<div class="hdr">${hdr}</div>
+<div class="sum"><div class="kpi stamp ${totOk?'ok':'bad'}"><span>${totOk?'Накладная в порядке':'Есть расхождения'}</span><b>${totOk?'✓ ОК':bad+miss+' поз.'}</b><span>${bad} с ценой в прайсе ниже накладной или ошибкой суммы, ${miss} не найдено в прайсе</span></div>
+<div class="kpi ${Math.trunc(docT)!==Math.trunc(tN)?'stamp bad':''}"><span>Итог по накладной</span><b>${fmt0(docT)} ₴</b><span>сумма строк: ${fmt0(tN)} ₴</span></div>
+<div class="kpi"><span>По прайсу (продажа)</span><b>${fmt0(tP)} ₴</b><span>наценка ${diff>0?'+':''}${diff.toLocaleString('ru-RU')} ₴</span></div></div>
+<div class="card scroll" style="padding:0"><table class="stack"><thead><tr><th>№</th><th>Товар / позиция прайса</th><th class="num">Кол-во</th><th class="num">Цена накл. за кг</th><th class="num">Цена прайс за кг</th><th class="num">Наценка ₴/кг</th><th class="num">Наценка %</th><th class="num">Сумма накл.</th><th class="num">Сумма по прайсу</th><th>Статус</th></tr></thead><tbody>${rows}</tbody>
+<tfoot><tr><td></td><td>Итого</td><td></td><td></td><td></td><td></td><td class="num"><b>${tMk==null?'':pct(tMk)}</b></td><td class="num">${fmt0(tN)}</td><td class="num">${fmt0(tP)}</td><td></td></tr></tfoot></table></div>${(v.crossed||[]).length?`<p class="note"><b>Вычеркнуто в накладной (не учтено):</b> ${v.crossed.map(x=>esc(x.name)+(x.note?' — '+esc(x.note):'')).join('; ')}</p>`:''}</section>`;
+  }).join('');
+}
+
+/* ---------- события ---------- */
+function dropZone(z,inp,fn){
+  inp.addEventListener('change',()=>{fn([...inp.files]);inp.value=''});
+  z.addEventListener('dragover',e=>{e.preventDefault();z.classList.add('over')});
+  z.addEventListener('dragleave',()=>z.classList.remove('over'));
+  z.addEventListener('drop',e=>{e.preventDefault();z.classList.remove('over');fn([...e.dataTransfer.files])});
+}
+dropZone($('pDrop'),$('pFile'),fs=>fs[0]&&loadPriceFile(fs[0]));
+dropZone($('iDrop'),$('iFile'),fs=>{images=[];INV=[];render();addImages(fs)});
+$('go').addEventListener('click',recognize);
+$('invs').addEventListener('change',e=>{
+  const k=+e.target.dataset.k,i=+e.target.dataset.i;if(isNaN(i)||!INV[k])return;
+  const l=INV[k].lines[i];
+  if(e.target.classList.contains('pick')){l.pi=+e.target.value;l.manual=true}
+  else{l[e.target.dataset.f]=num(e.target.value)}
+  render();
+});
+$('copy').addEventListener('click',async()=>{
+  const out=[['№','Товар','Позиция прайса','Кол-во','Цена накл.','Цена прайс','Наценка %','Сумма накл.','Сумма по прайсу','Статус'].join('\t')];
+  INV.forEach(v=>{if(!v.lines.length)return;out.push('');out.push(['Накладная '+(v.k+1),v.head.supplier||'','№ '+(v.head.number||''),v.head.date||''].join('\t'));
+  v.lines.forEach((l,i)=>{const c=calc(l);out.push([i+1,l.name,c.p?c.p.name:'',l.qty,l.price,c.pp??'',c.mk==null?'':c.mk.toFixed(1),c.sumN.toFixed(2),c.sumP!=null?c.sumP.toFixed(2):'',c.state==='ok'?'ОК':c.state==='bad'?(c.low?'прайс ниже накл.':'сумма строки'):'нет в прайсе'].join('\t').replace(/\./g,','))})});
+  try{await navigator.clipboard.writeText(out.join('\n'));$('copied').textContent='Скопировано — вставьте в Excel'}catch(e){$('copied').textContent='Не удалось скопировать'}
+});
+
+/* ---------- аккаунты и вход ---------- */
+function setPrice(name,d){price=d.items&&d.items.length?{file:name,at:d.at,items:d.items}:null;showPrice();if(INV.length){rematch();render()}}
+async function pickAcc(){
+  const n=$('acc').value;$('refresh').disabled=!n;if(!n)return;
+  try{localStorage.setItem('sverka_acc',n)}catch(e){}
+  $('pInfo').textContent='Загружаю прайс…';
+  try{const d=await api('prices',{account:n});
+    if(!d.items.length||Date.now()-new Date(d.at)>12*3600e3){$('pInfo').textContent='Обновляю из Checkbox…';await refresh()}else setPrice(n,d)}
+  catch(e){if(e.message==='key')return logout('Неверный код доступа');$('pInfo').textContent='Ошибка: '+e.message}
+}
+async function refresh(){
+  const n=$('acc').value;if(!n)return;$('refresh').disabled=true;$('pInfo').textContent='Обновляю из Checkbox…';
+  try{setPrice(n,await api('refresh',{account:n}))}
+  catch(e){if(e.message==='key')return logout('Неверный код доступа');$('pInfo').textContent='Не удалось обновить: '+e.message+(price?' (показан прежний прайс)':'')}
+  $('refresh').disabled=false;
+}
+async function boot(){
+  try{
+    const d=await api('accounts');ACCS=d.accounts||[];$('setBtn').hidden=!d.admin;
+    try{localStorage.setItem('sverka_key',KEY)}catch(e){}
+    $('login').hidden=true;
+    if(!ACCS.length){$('acc').innerHTML='<option value="">Аккаунты Checkbox не настроены</option>';$('pInfo').textContent=d.admin?'Добавьте аккаунты в «Настройках»':'Аккаунты ещё не настроены администратором';if(d.admin)openSet();return}
+    let last='';try{last=localStorage.getItem('sverka_acc')||''}catch(e){}
+    if(!ACCS.some(a=>a.name===last))last=d.default||'';
+    $('acc').innerHTML='<option value="">— выберите аккаунт —</option>'+ACCS.map(a=>`<option value="${esc(a.name)}"${a.name===last?' selected':''}>${esc(a.name)}${a.n?' · '+a.n+' поз.':''}</option>`).join('');
+    upd();if($('acc').value)pickAcc();
+  }catch(e){if(e.message==='key')logout('Неверный код доступа');else{$('login').hidden=true;st('Нет связи с сервером: '+e.message,true)}}
+}
+function accRow(a){const d=document.createElement('div');d.className='accrow';d.dataset.old=a.name||'';
+  d.innerHTML=`<label>Название<input data-f="name"></label><label>Логин кассира<input data-f="login" autocomplete="off"></label><label>Пароль<input data-f="password" type="password" autocomplete="new-password"></label><label>Ключ ліцензії каси<input data-f="license_key" autocomplete="off"></label><button class="del" title="Удалить">×</button>`;
+  d.querySelector('[data-f=name]').value=a.name||'';d.querySelector('[data-f=login]').value=a.login||'';d.querySelector('[data-f=license_key]').value=a.license_key||'';
+  d.querySelector('[data-f=password]').placeholder=a.has_password?'••• (не менять)':'';
+  d.querySelector('.del').onclick=()=>d.remove();$('accRows').append(d)}
+async function openSet(){$('settings').hidden=false;$('setSt').textContent='Загрузка…';$('accRows').innerHTML='';
+  try{const c=await api('config_get');(c.accounts.length?c.accounts:[{}]).forEach(accRow);$('ck').value='';$('ck').placeholder=c.has_claude?'••• задан (оставьте пустым, чтобы не менять)':'не задан';$('setSt').textContent=''}
+  catch(e){$('setSt').textContent='Ошибка: '+e.message}}
+async function saveSet(){const accounts=[...document.querySelectorAll('.accrow')].map(d=>{const o={old_name:d.dataset.old};d.querySelectorAll('[data-f]').forEach(i=>o[i.dataset.f]=i.value.trim());return o}).filter(a=>a.name);
+  $('setSt').textContent='Сохраняю…';
+  try{await api('config_set',{accounts,anthropic_key:$('ck').value.trim()});$('setSt').textContent='Сохранено';await openSet();$('setSt').textContent='Сохранено';boot()}catch(e){$('setSt').textContent='Ошибка: '+e.message}}
+$('setBtn').addEventListener('click',openSet);$('addAcc').addEventListener('click',()=>accRow({}));$('saveSet').addEventListener('click',saveSet);$('closeSet').addEventListener('click',()=>$('settings').hidden=true);
+function logout(msg){$('setBtn').hidden=true;$('settings').hidden=true;KEY='';try{localStorage.removeItem('sverka_key')}catch(e){}$('login').hidden=false;$('l-err').textContent=msg||'';upd()}
+$('acc').addEventListener('change',pickAcc);
+$('refresh').addEventListener('click',refresh);
+$('logout').addEventListener('click',()=>logout());
+$('l-go').addEventListener('click',()=>{const k=$('l-key').value.trim();if(k.length<10){$('l-err').textContent='Код слишком короткий';return}KEY=k;$('l-err').textContent='';boot()});
+$('l-key').addEventListener('keydown',e=>{if(e.key==='Enter')$('l-go').click()});
+$('ver').textContent='версия '+APP_VER;
+{const m=location.hash.match(/k=([\w-]{10,128})/);if(m){KEY=m[1];history.replaceState(null,'',location.pathname+location.search)}else{try{KEY=localStorage.getItem('sverka_key')||''}catch(e){}}
+ if(KEY)boot();else $('login').hidden=false}
+}
+</script>
+</body>
+</html>
