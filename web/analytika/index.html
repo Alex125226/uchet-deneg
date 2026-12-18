@@ -292,6 +292,7 @@ const S = {
   data: null, loading: false, error: null, progress: '',
   cache: {},        // accId → { 'YYYY-MM-DD': [receipts] }
   admin: null, adminErr: null, adminBusy: false,
+  online: [], onlineOpen: false,
   pq: '', pgrp: '', pstore: '', psort: 'sum', pflop: false, plimit: 50,
 };
 (function initPeriod() {
@@ -329,7 +330,7 @@ async function token() {
   catch (e) { if (e.status && e.status < 500) { logout(); throw Object.assign(new Error('Сесія закінчилась, увійдіть знову'), { login: true }); } throw e; }
   return S.token;
 }
-function logout() { S.token = null; S.session = null; store.del('session'); S.me = null; S.data = null; S.cache = {}; S.admin = null; }
+function logout() { S.token = null; S.session = null; store.del('session'); S.data = null; S.cache = {}; S.admin = null; }
 
 // виклик серверної функції
 async function call(action, args = {}) {
@@ -379,6 +380,7 @@ async function load() {
     if (S.regions.length > 1) { S.regions = S.regions.slice(0, 1); store.set('regions', S.regions); }
     if (S.stores.some(c => !fns.has(c))) { S.stores = S.stores.filter(c => fns.has(c)); store.set('stores', S.stores); }
     if (S.tab === 'settings' && !isOwner()) S.tab = 'report';
+    ping();
     if (S.tab === 'settings') { S.loading = false; loadAdmin(); return; }
     const today = kyivToday();
     const n = daysBetween(S.from, S.to) + 1;
@@ -404,6 +406,46 @@ async function load() {
   render();
 }
 function rebuild() { S.data = build(); render(); }
+
+// ---------- хто онлайн ----------
+const TAB_NAMES = { report: 'Звіт', overview: 'Огляд', stores: 'Точки', products: 'Товари', discounts: 'Знижки', settings: 'Налаштування' };
+const ONLINE_MS = 150e3;
+let pingBusy = false;
+async function ping() {
+  if (!S.session || !S.me || !S.me.role || pingBusy || document.visibilityState === 'hidden') return;
+  pingBusy = true;
+  try {
+    const j = await call('ping', { page: TAB_NAMES[S.tab] || '' });
+    if (j.online) { S.online = j.online; drawOnline(); }
+  } catch (e) { /* не заважаємо роботі */ }
+  pingBusy = false;
+}
+setInterval(ping, 60e3);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') ping(); });
+const ago = iso => { const m = Math.round((Date.now() - Date.parse(iso)) / 60e3); return m < 1 ? 'щойно' : m + ' хв тому'; };
+const roleLabel = u => u.role === 'owner' ? 'Власник' : u.role === 'viewer' ? 'Перегляд' : u.role === 'region' ? (u.regions || []).join(', ') : 'без доступу';
+let $online = null;
+function onlineView() {
+  $online = h('div', { style: 'position:relative' });
+  drawOnline();
+  return $online;
+}
+function drawOnline() {
+  if (!$online || !isOwner()) return;
+  const list = S.online || [];
+  const others = list.filter(u => !u.me);
+  $online.innerHTML = '';
+  const btn = h('button', { class: 'chip' + (S.onlineOpen ? ' on' : ''), title: 'Хто зараз відкрив аналітику', onclick: () => { S.onlineOpen = !S.onlineOpen; drawOnline(); } },
+    h('i', { style: `display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:${others.length ? '#16a34a' : '#9ca3af'}` }),
+    `Онлайн: ${list.length}`);
+  $online.append(btn);
+  if (S.onlineOpen) $online.append(h('div', { class: 'card', style: 'position:absolute;right:0;top:44px;z-index:30;min-width:280px;max-width:90vw;padding:10px 12px;margin:0;box-shadow:0 8px 24px rgba(0,0,0,.18)' },
+    h('div', { class: 'sub', style: 'margin-bottom:6px' }, 'Зараз в аналітиці (оновлюється щохвилини)'),
+    list.length ? list.map(u => h('div', { style: 'display:flex;gap:8px;align-items:baseline;padding:5px 0;border-top:1px solid var(--line)' },
+      h('i', { style: 'flex:none;width:8px;height:8px;border-radius:50%;background:#16a34a' }),
+      h('div', { style: 'flex:1;min-width:0' }, h('div', { style: 'font-weight:600;overflow-wrap:anywhere' }, u.email, u.me ? ' (ви)' : ''),
+        h('div', { class: 'muted', style: 'font-size:12px' }, roleLabel(u) + (u.page ? ' · ' + u.page : '') + ' · ' + ago(u.last_seen))))) : h('div', { class: 'muted' }, 'Нікого')));
+}
 
 // ---------- зведення ----------
 function build() {
@@ -651,7 +693,8 @@ function headerView() {
   return h('header', {}, h('div', { class: 'bar' },
     h('div', { class: 'title' }, h('div', { class: 'logo' }, 'МП'), h('h1', {}, 'Аналітика Checkbox'),
       h('button', { class: 'iconbtn', title: 'Оновити', onclick: load }, '⟳'),
-      h('span', { class: 'muted', style: 'margin-left:auto;font-size:12.5px;text-align:right', title: S.session && S.session.email }, (S.session && S.session.email) || '', roleName ? h('div', {}, roleName) : null),
+      isOwner() ? h('div', { style: 'margin-left:auto' }, onlineView()) : null,
+      h('span', { class: 'muted', style: (isOwner() ? '' : 'margin-left:auto;') + 'font-size:12.5px;text-align:right', title: S.session && S.session.email }, (S.session && S.session.email) || '', roleName ? h('div', {}, roleName) : null),
       h('button', { class: 'iconbtn', title: 'Вийти', onclick: () => { if (confirm('Вийти з аналітики?')) { logout(); render(); } } }, '⎋')),
     h('div', { class: 'chips' }, PERIODS.map(p => h('button', { class: 'chip' + (S.period === p[0] ? ' on' : ''), onclick: () => setPeriod(p) }, p[1]))),
     custom,
@@ -662,7 +705,7 @@ function headerView() {
       h('button', { class: 'chip' + (!S.stores.length ? ' on' : ''), onclick: () => toggleStore(null) }, 'Усі ТТ'),
       storeList.map(x => h('button', { class: 'chip' + (S.stores.includes(x.code) ? ' on' : ''), title: x.code, onclick: () => toggleStore(x.code) }, x.name)),
       null),
-    h('div', { class: 'tabs' }, tabs.map(([k, l]) => h('button', { class: 'tab' + (S.tab === k ? ' on' : ''), onclick: () => { S.tab = k; store.set('tab', k); if (k === 'settings') loadAdmin(); else if (!S.data && !S.loading) load(); else render(); scrollTo(0, 0); } }, l)))));
+    h('div', { class: 'tabs' }, tabs.map(([k, l]) => h('button', { class: 'tab' + (S.tab === k ? ' on' : ''), onclick: () => { S.tab = k; store.set('tab', k); setTimeout(ping, 300); if (k === 'settings') loadAdmin(); else if (!S.data && !S.loading) load(); else render(); scrollTo(0, 0); } }, l)))));
 }
 
 const storeName = (d, code) => { const x = (d.stores || []).find(s0 => s0.code === code); return (x && x.name) || code; };
@@ -763,8 +806,9 @@ function userRow(u, regionsAll) {
     catch (e) { msg.className = 'umsg bad'; msg.textContent = e.message; }
   } }, '🔑');
   return h('div', { class: 'urow' },
-    h('div', { class: 'nm' }, u.email, u.me ? h('span', { class: 'badge a', style: 'margin-left:6px' }, 'ви') : null,
-      h('small', {}, 'Останній вхід: ' + when(u.last_sign_in_at) + (u.role === 'region' && u.regions.length ? ' · ' + u.regions.join(', ') : ''))),
+    h('div', { class: 'nm' }, u.last_seen && Date.now() - Date.parse(u.last_seen) < ONLINE_MS ? h('i', { title: 'онлайн', style: 'display:inline-block;width:8px;height:8px;border-radius:50%;background:#16a34a;margin-right:6px' }) : null,
+      u.email, u.me ? h('span', { class: 'badge a', style: 'margin-left:6px' }, 'ви') : null,
+      h('small', {}, (u.last_seen && Date.now() - Date.parse(u.last_seen) < ONLINE_MS ? 'Онлайн зараз' + (u.page ? ' · ' + u.page : '') : 'Був в аналітиці: ' + (u.last_seen ? when(u.last_seen) : when(u.last_sign_in_at))) + (u.role === 'region' && u.regions.length ? ' · ' + u.regions.join(', ') : ''))),
     h('div', { class: 'uctl' }, sel, save, u.me ? null : pwd, msg),
     regBox);
 }
@@ -790,7 +834,7 @@ function pointsCard(A) {
   draw();
   const save = h('button', { class: 'primary', style: 'width:auto;margin:0;padding:10px 22px', onclick: async () => {
     save.disabled = true; msg.className = 'umsg'; msg.textContent = 'Збереження…';
-    try { await call('admin_save_points', { points: rows }); S.admin = await call('admin_get'); msg.className = 'umsg ok'; msg.textContent = 'Збережено'; S.me = null; S.data = null; }
+    try { await call('admin_save_points', { points: rows }); S.admin = await call('admin_get'); msg.className = 'umsg ok'; msg.textContent = 'Збережено'; S.data = null; }
     catch (e) { msg.className = 'umsg bad'; msg.textContent = e.message; }
     save.disabled = false;
   } }, 'Зберегти точки');
@@ -836,7 +880,7 @@ function accountsCardAdmin(A) {
   draw();
   const save = h('button', { class: 'primary', style: 'width:auto;margin:0;padding:10px 22px', onclick: async () => {
     save.disabled = true; msg.className = 'umsg'; msg.textContent = 'Збереження…';
-    try { await call('admin_save_accounts', { accounts: list }); store.del('cfg'); store.del('tokens'); S.admin = await call('admin_get'); S.cache = {}; S.data = null; S.me = null; msg.className = 'umsg ok'; msg.textContent = 'Збережено'; setTimeout(render, 700); }
+    try { await call('admin_save_accounts', { accounts: list }); store.del('cfg'); store.del('tokens'); S.admin = await call('admin_get'); S.cache = {}; S.data = null; msg.className = 'umsg ok'; msg.textContent = 'Збережено'; setTimeout(render, 700); }
     catch (e) { msg.className = 'umsg bad'; msg.textContent = e.message; }
     save.disabled = false;
   } }, 'Зберегти акаунти');
