@@ -1,0 +1,1169 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1726">
+<title>Аналітика Checkbox</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%231d4ed8%27/%3E%3Crect x=%2712%27 y=%2734%27 width=%2710%27 height=%2718%27 rx=%272%27 fill=%27%23fff%27/%3E%3Crect x=%2727%27 y=%2722%27 width=%2710%27 height=%2730%27 rx=%272%27 fill=%27%23fff%27/%3E%3Crect x=%2742%27 y=%2712%27 width=%2710%27 height=%2740%27 rx=%272%27 fill=%27%2334d399%27/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f4f5f7; --surface: #ffffff; --surface-2: #eef0f3; --line: #e2e5ea; --grid: #e9ebef;
+  --text: #121417; --text-2: #4d535c; --muted: #7a818c;
+  --accent: #e08a00; --accent-ink: #1a1203;
+  --s1: #2a78d6; --s2: #eb6834; --s1-wash: rgba(42,120,214,.12);
+  --seq-0: #eef3fb; --seq-1: #cde2fb; --seq-2: #9ec5f4; --seq-3: #6da7ec; --seq-4: #3987e5; --seq-5: #256abf; --seq-6: #184f95; --seq-7: #0d366b;
+  --good: #0f8a3c; --warn: #b26b00; --warn-bg: #fff4e0; --bad: #c62828;
+  --r: 14px;
+  --rep-head: #2f8f6f; --rep-ink: #ffffff; --rep-line: #3fa080;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0e1726; --surface: #16223a; --surface-2: #1d2b47; --line: #2a3a5c; --grid: #24324f;
+    --text: #eef2f8; --text-2: #c3cad8; --muted: #93a1bd;
+    --accent: #f59e0b; --accent-ink: #1a1203;
+    --s1: #3987e5; --s2: #d95926; --s1-wash: rgba(57,135,229,.16);
+    --seq-0: #1a2742; --seq-1: #13325e; --seq-2: #104281; --seq-3: #184f95; --seq-4: #1c5cab; --seq-5: #2a78d6; --seq-6: #5598e7; --seq-7: #9ec5f4;
+    --good: #34c46b; --warn: #f5b041; --warn-bg: #3b2a06; --bad: #ef5350;
+    --rep-head: #1f6b52; --rep-ink: #eef8f3; --rep-line: #2a7d61;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e1726; --surface: #16223a; --surface-2: #1d2b47; --line: #2a3a5c; --grid: #24324f;
+  --text: #eef2f8; --text-2: #c3cad8; --muted: #93a1bd;
+  --accent: #f59e0b; --accent-ink: #1a1203;
+  --s1: #3987e5; --s2: #d95926; --s1-wash: rgba(57,135,229,.16);
+  --seq-0: #1a2742; --seq-1: #13325e; --seq-2: #104281; --seq-3: #184f95; --seq-4: #1c5cab; --seq-5: #2a78d6; --seq-6: #5598e7; --seq-7: #9ec5f4;
+  --good: #34c46b; --warn: #f5b041; --warn-bg: #3b2a06; --bad: #ef5350;
+  --rep-head: #1f6b52; --rep-ink: #eef8f3; --rep-line: #2a7d61;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body { padding-bottom: env(safe-area-inset-bottom); }
+button, input, select { font: inherit; color: inherit; }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 0 16px 40px; }
+
+/* шапка */
+header { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); }
+.bar { max-width: 1100px; margin: 0 auto; padding: 10px 16px 0; }
+.title { display: flex; align-items: center; gap: 10px; }
+.logo { width: 32px; height: 32px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-weight: 800; font-size: 14px; flex: none; }
+.title h1 { font-size: 17px; margin: 0; flex: 1; }
+.iconbtn { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; height: 36px; padding: 0 12px; cursor: pointer; }
+.chips { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 2px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 13px; cursor: pointer; white-space: nowrap; font-size: 14px; }
+.chip.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+.chip.demo.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.custom { display: none; gap: 8px; align-items: center; padding-top: 8px; flex-wrap: wrap; }
+.custom.show { display: flex; }
+.custom input { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; }
+.tabs { display: flex; gap: 2px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex: 1 0 auto; background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 12px 9px; cursor: pointer; color: var(--muted); font-weight: 600; }
+.tab.on { color: var(--text); border-color: var(--accent); }
+
+/* карточки и плитки */
+.period { margin: 14px 0 4px; color: var(--muted); font-size: 13px; }
+.grid { display: grid; gap: 12px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 10px 0 14px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
+.tile .l { font-size: 13px; color: var(--text-2); }
+.tile .v { font-size: 22px; font-weight: 650; margin-top: 2px; letter-spacing: -.01em; }
+.tile .d { font-size: 12.5px; margin-top: 2px; color: var(--muted); }
+.up-good, .down-good { color: var(--good); } .up-bad, .down-bad { color: var(--bad); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 14px 12px; margin-bottom: 12px; }
+.card h2 { font-size: 15px; margin: 0 0 2px; }
+.card .sub { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+.card-head { display: flex; align-items: flex-start; gap: 10px; }
+.card-head > div { flex: 1; }
+.csv { border: 1px solid var(--line); background: var(--surface-2); border-radius: 8px; font-size: 12.5px; padding: 5px 9px; cursor: pointer; }
+.two { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 860px) { .two { grid-template-columns: 1fr 1fr; } }
+
+/* горизонтальные полосы */
+.hb { display: grid; gap: 8px; }
+.hb-row { display: grid; grid-template-columns: minmax(70px, 30%) minmax(0, 1fr) auto; gap: 10px; align-items: center; cursor: default; }
+.hb-label { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-label small { color: var(--muted); }
+.hb-track { min-width: 0; }
+.hb-bar { height: 14px; background: var(--s1); border-radius: 0 4px 4px 0; min-width: 2px; }
+.hb-val { font-size: 13px; white-space: nowrap; color: var(--text-2); text-align: right; }
+.hb-row:hover .hb-bar, .hb-row.act .hb-bar { filter: brightness(1.12); }
+
+/* сегментированная полоса */
+.seg { display: flex; height: 14px; border-radius: 4px; overflow: hidden; gap: 2px; background: var(--surface); }
+.seg > div { height: 100%; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: 13px; color: var(--text-2); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+/* svg-графики */
+.chart { width: 100%; display: block; overflow: visible; }
+.chart text { fill: var(--muted); font-size: 11px; }
+.chart .gl { stroke: var(--grid); stroke-width: 1; }
+.chart .col { fill: var(--s1); }
+.chart .col.dim { fill: var(--seq-2); }
+.chart .hit { fill: transparent; cursor: pointer; }
+.chart .hit:hover + .col, .chart .col.act { filter: brightness(1.15); }
+
+/* теплокарта */
+.heat { overflow-x: auto; }
+.heat table { border-collapse: separate; border-spacing: 2px; font-size: 11.5px; }
+.heat th { color: var(--muted); font-weight: 500; padding: 0 4px; white-space: nowrap; text-align: left; }
+.heat td { width: 22px; min-width: 22px; height: 22px; border-radius: 4px; }
+.heat thead th { text-align: center; font-size: 10.5px; }
+
+/* таблицы */
+.tw { overflow-x: auto; margin: 0 -14px; padding: 0 14px; }
+table.t { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+table.t th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.t td { padding: 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+table.t .r { text-align: right; white-space: nowrap; }
+table.t tr:last-child td { border-bottom: 0; }
+.nm { font-weight: 550; }
+.nm small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+.badge { display: inline-block; font-size: 11.5px; font-weight: 650; padding: 1px 7px; border-radius: 6px; background: var(--surface-2); color: var(--text-2); }
+.badge.a { background: var(--s1-wash); color: var(--s1); }
+.dev { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.dev i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.dev.on { color: var(--good); } .dev.on i { background: var(--good); }
+.dev.late { color: var(--warn); } .dev.late i { background: var(--warn); }
+.dev.off { color: var(--bad); } .dev.off i { background: var(--bad); }
+.dev.none { color: var(--muted); font-weight: 500; } .dev.none i { background: var(--line); }
+.flag { display: inline-flex; gap: 4px; align-items: center; font-size: 12px; color: var(--warn); background: var(--warn-bg); padding: 1px 7px; border-radius: 6px; white-space: nowrap; font-weight: 600; }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.tools input, .tools select { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-width: 0; }
+.tools input { flex: 1 1 180px; }
+.more { width: 100%; margin-top: 8px; border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px; padding: 9px; cursor: pointer; }
+.steps { margin: 4px 0 10px; padding-left: 20px; font-size: 14px; } .steps li { margin: 4px 0; }
+.roles { font-size: 13.5px; color: var(--text-2); display: grid; gap: 4px; border-top: 1px solid var(--grid); padding-top: 10px; }
+.users { display: grid; }
+.urow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; padding: 12px 0; border-bottom: 1px solid var(--grid); align-items: start; }
+.uctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.uctl select { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; }
+.ustores { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; background: var(--surface-2); border-radius: 10px; padding: 8px 12px; }
+.ustores label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.urow .flag { white-space: normal; margin-top: 4px; } .urow .nm { min-width: 0; overflow-wrap: anywhere; }
+.umsg { font-size: 12.5px; color: var(--muted); } .umsg.ok { color: var(--good); } .umsg.bad { color: var(--bad); }
+@media (max-width: 560px) { .urow { grid-template-columns: 1fr; } .uctl { justify-content: flex-start; } }
+.note { background: var(--warn-bg); color: var(--warn); border-radius: 12px; padding: 10px 14px; margin: 12px 0; font-size: 14px; }
+.note button { margin-left: 8px; }
+
+/* звіт по магазинах (як в Onix) */
+.rep-head { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 14px 0 10px; }
+.rep-head h2 { margin: 0; font-size: 19px; text-align: center; }
+.rep-head .iconbtn { width: 40px; padding: 0; flex: none; }
+.rep { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--surface); }
+.rep th { background: var(--rep-head); color: var(--rep-ink); font-weight: 650; font-size: 12.5px; padding: 9px 6px; text-align: center; border: 1px solid var(--rep-line); cursor: pointer; user-select: none; line-height: 1.25; }
+.rep th.on::after { content: ' ▼'; font-size: 9px; }
+.rep th.on.asc::after { content: ' ▲'; }
+.rep td { padding: 7px 6px; border: 1px solid var(--grid); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rep td:first-child { text-align: left; white-space: normal; min-width: 92px; }
+.rep tbody tr:nth-child(even) td { background: var(--surface-2); }
+.rep tbody tr.zero td { color: var(--muted); }
+.rep tfoot td { font-weight: 700; border-top: 2px solid var(--rep-head); background: var(--surface); }
+.rep .neg { color: var(--bad); }
+.rep-wrap { overflow-x: auto; border-radius: var(--r); border: 1px solid var(--line); }
+@media (max-width: 560px) { .rep { font-size: 11.5px; letter-spacing: -.02em; } .rep th { font-size: 10.5px; padding: 6px 2px; } .rep td { padding: 6px 3px; } .rep td:first-child { min-width: 0; } .rep-wrap { margin: 0 -8px; } }
+
+/* вход */
+.login { max-width: 380px; margin: 12vh auto 0; padding: 0 16px; }
+.login .card { padding: 22px; }
+.login label { display: block; font-size: 13px; color: var(--text-2); margin: 12px 0 5px; }
+.login input { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); }
+.primary { width: 100%; margin-top: 18px; padding: 12px; border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-weight: 700; cursor: pointer; }
+.err { color: var(--bad); font-size: 13.5px; margin-top: 10px; min-height: 1em; }
+
+.loading { padding: 50px 0; text-align: center; color: var(--muted); }
+.empty { padding: 26px 0; text-align: center; color: var(--muted); }
+
+#tip { position: fixed; z-index: 50; pointer-events: none; background: var(--text); color: var(--bg); border-radius: 8px; padding: 6px 9px; font-size: 12.5px; max-width: 240px; opacity: 0; transition: opacity .08s; }
+#tip.show { opacity: 1; }
+#tip b { font-weight: 650; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="tip"></div>
+<script>'use strict';
+// =====================================================================================
+// Аналітика продажів Checkbox — з входом по email і доступом по регіонах.
+// Чеки бере серверна функція Supabase «cb-analytics»: вона зберігає паролі Checkbox
+// і віддає кожному користувачу лише ТТ його регіонів. У браузері паролів Checkbox немає.
+// =====================================================================================
+const SUPABASE_URL = 'https://nmqhhomzyiguwglwirmw.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_NrtaLhUnLRJWbhr8zNzeyQ_OuK6Qof3';
+const FN_URL = SUPABASE_URL + '/functions/v1/cb-analytics';
+
+const $root = document.getElementById('root');
+const $tip = document.getElementById('tip');
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem('cb_' + k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem('cb_' + k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem('cb_' + k); } catch {} },
+};
+// старі налаштування (паролі Checkbox у браузері): власнику один раз підставляємо їх у «Акаунти Checkbox»,
+// після збереження на сервері — стираємо з браузера
+const OLD_CFG = store.get('cfg');
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'style') el.setAttribute('style', v);
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'html') el.innerHTML = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat(3)) if (kid !== null && kid !== undefined && kid !== false) el.append(kid instanceof Node ? kid : String(kid));
+  return el;
+}
+const svgNS = 'http://www.w3.org/2000/svg';
+function s(tag, attrs) { const el = document.createElementNS(svgNS, tag); for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v); return el; }
+
+// ---------- форматування ----------
+const nf0 = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 0 });
+const nf1 = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+const nf2 = new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+const N = v => Number(v) || 0;
+const uah = v => nf0.format(Math.round(N(v))) + ' ₴';
+const uah2 = v => nf2.format(N(v)) + ' ₴';
+const pct = v => nf1.format(N(v)) + '%';
+const int = v => nf0.format(Math.round(N(v)));
+const qtyf = v => { const x = N(v); return Number.isInteger(x) ? nf0.format(x) : nf1.format(x); };
+const compact = v => { const x = Math.abs(N(v)); return x >= 1e6 ? nf1.format(v / 1e6) + ' млн' : x >= 1e4 ? nf0.format(v / 1e3) + ' тис' : nf0.format(v); };
+const share = (a, b) => (N(b) ? 100 * N(a) / N(b) : 0);
+const MONTHS = ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'];
+const DOW = ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+const dlabel = iso => { const [y, m, d] = iso.split('-').map(Number); return d + ' ' + MONTHS[m - 1]; };
+const dow = iso => DOW[new Date(iso + 'T12:00:00Z').getUTCDay()];
+const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// ---------- дати за Києвом ----------
+function kyivToday() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+}
+const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const daysBetween = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 864e5);
+const kyivFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' });
+function kyivParts(ms) {
+  const p = {}; for (const x of kyivFmt.formatToParts(new Date(ms))) p[x.type] = x.value;
+  return { day: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) % 24 };
+}
+function kyivOffset(iso) { // "+02:00" / "+03:00"
+  try {
+    const v = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Kyiv', timeZoneName: 'shortOffset' }).formatToParts(new Date(iso + 'T12:00:00Z')).find(x => x.type === 'timeZoneName').value;
+    const m = v.match(/GMT([+-])(\d{1,2})(?::(\d\d))?/);
+    if (m) return `${m[1]}${m[2].padStart(2, '0')}:${m[3] || '00'}`;
+  } catch {}
+  return '+02:00';
+}
+const parseTs = t => { if (!t) return NaN; const x = String(t); return Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(x) ? x : x + 'Z'); };
+
+const PERIODS = [
+  ['today', 'Сьогодні', t => [t, t]],
+  ['yesterday', 'Вчора', t => [addDays(t, -1), addDays(t, -1)]],
+  ['7', '7 днів', t => [addDays(t, -6), t]],
+  ['month', 'Цей місяць', t => [t.slice(0, 8) + '01', t]],
+  ['custom', 'Свій період', null],
+];
+
+
+// ---------- стан ----------
+const S = {
+  session: store.get('session'), // { email, refresh_token }
+  token: null, tokenExp: 0,
+  me: null,          // { role, regions, points:[{fn,name,region}], accounts:[{id,name}], email }
+  period: store.get('period') || '7',
+  from: null, to: null,
+  accs: [],
+  regions: store.get('regions') || [], // обрані регіони ([] = усі доступні)
+  stores: store.get('stores') || [],   // [] = усі ТТ (фіскальні номери ПРРО)
+  test: false,
+  tab: store.get('tab') || 'report',
+  rsort: store.get('rsort') || ['name', 1],
+  data: null, loading: false, error: null, progress: '',
+  cache: {},        // accId → { 'YYYY-MM-DD': [receipts] }
+  admin: null, adminErr: null, adminBusy: false,
+  online: [], onlineOpen: false,
+  pq: '', pgrp: '', pstore: '', psort: 'sum', pflop: false, plimit: 50,
+};
+(function initPeriod() {
+  const t = kyivToday();
+  const custom = store.get('custom');
+  if (S.period === 'custom' && custom) { S.from = custom[0]; S.to = custom[1]; }
+  else { const p = PERIODS.find(x => x[0] === S.period) || PERIODS[2]; S.period = p[0]; [S.from, S.to] = p[2](t); }
+})();
+const accounts = () => (S.me && S.me.accounts) || [];
+const accName = id => { const a = accounts().find(x => x.id === id); return (a && a.name) || id || ''; };
+const isOwner = () => !!(S.me && S.me.role === 'owner');
+const myPoints = () => (S.me && S.me.points) || [];
+const allRegions = () => [...new Set(myPoints().map(p => p.region))].sort((a, b) => a.localeCompare(b, 'uk'));
+
+// ---------- вхід (Supabase Auth) ----------
+async function auth(grant, body) {
+  let r;
+  try { r = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=' + grant, { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+  catch { throw new Error('Немає інтернету'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const m = j.error_description || j.msg || j.message || ('помилка ' + r.status);
+    throw Object.assign(new Error(/invalid login|credentials|invalid_grant/i.test(m) ? 'Невірний email або пароль' : /not confirmed/i.test(m) ? 'Email не підтверджено' : m), { status: r.status });
+  }
+  S.token = j.access_token; S.tokenExp = Date.now() + ((j.expires_in || 3600) - 60) * 1000;
+  S.session = { email: (j.user && j.user.email) || body.email || (S.session && S.session.email), refresh_token: j.refresh_token };
+  store.set('session', S.session);
+}
+let refreshing = null;
+async function token() {
+  if (S.token && Date.now() < S.tokenExp) return S.token;
+  if (!S.session || !S.session.refresh_token) throw Object.assign(new Error('Увійдіть'), { login: true });
+  if (!refreshing) refreshing = auth('refresh_token', { refresh_token: S.session.refresh_token }).finally(() => { refreshing = null; });
+  try { await refreshing; }
+  catch (e) { if (e.status && e.status < 500) { logout(); throw Object.assign(new Error('Сесія закінчилась, увійдіть знову'), { login: true }); } throw e; }
+  return S.token;
+}
+function logout() { S.token = null; S.session = null; store.del('session'); S.data = null; S.cache = {}; S.admin = null; }
+
+// виклик серверної функції
+async function call(action, args = {}) {
+  for (let tries = 1; ; tries++) {
+    const t = await token();
+    let r;
+    try { r = await fetch(FN_URL, { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...args }) }); }
+    catch { if (tries < 3) { await sleep(800 * tries); continue; } throw new Error('Немає зв\'язку з сервером'); }
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401 && tries === 1) { S.token = null; continue; }
+    if (r.status >= 500 && tries < 3 && action === 'day') { await sleep(1000 * tries); continue; }
+    if (!r.ok) throw Object.assign(new Error(j.message || ('помилка ' + r.status)), { status: r.status, login: r.status === 401 });
+    return j;
+  }
+}
+
+// компактний чек із сервера → запис для зведення
+function expand(x) {
+  const [acc, ts, fn, type, total, card, , , cashier, lines] = x;
+  // Checkbox віддає суму знижки зі знаком «мінус» — беремо за модулем
+  const discRec = Math.abs(Number(x[6]) || 0), discLine = Math.abs(Number(x[7]) || 0);
+  const { day, hour } = kyivParts(ts);
+  return {
+    acc, fn, ts, day, hour, type, total, card, cash: total - card, discRec, discLine, disc: discRec + discLine, cashier, test: false,
+    lines: lines.map(l => ({ code: l[0], name: l[1], qty: l[2], sum: l[3], disc: Math.abs(l[4] || 0), grp: l[5] || 'Без групи' })),
+  };
+}
+async function pool(items, n, fn) {
+  let i = 0; const errs = [];
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
+    while (i < items.length) { const it = items[i++]; try { await fn(it); } catch (e) { errs.push(e); } }
+  }));
+  if (errs.length) throw errs[0];
+}
+
+let loadSeq = 0;
+async function load() {
+  const seq = ++loadSeq;
+  if (!S.session) { render(); return; }
+  S.loading = true; S.error = null; S.progress = ''; render();
+  try {
+    S.me = await call('me');
+    if (!S.me.role) { S.loading = false; render(); return; }
+    // прибрати з фільтрів недоступні регіони й ТТ
+    const regs = allRegions(), fns = new Set(myPoints().map(p => p.fn));
+    if (S.regions.some(r => !regs.includes(r))) { S.regions = S.regions.filter(r => regs.includes(r)); store.set('regions', S.regions); }
+    if (S.regions.length > 1) { S.regions = S.regions.slice(0, 1); store.set('regions', S.regions); }
+    if (S.stores.some(c => !fns.has(c))) { S.stores = S.stores.filter(c => fns.has(c)); store.set('stores', S.stores); }
+    if (S.tab === 'settings' && !isOwner()) S.tab = 'report';
+    ping();
+    if (S.tab === 'settings') { S.loading = false; loadAdmin(); return; }
+    const today = kyivToday();
+    const n = daysBetween(S.from, S.to) + 1;
+    const days = []; for (let d = addDays(S.from, -n); d <= S.to; d = addDays(d, 1)) days.push(d);
+    const have = d => accounts().length && accounts().every(a => S.cache[a.id] && S.cache[a.id][d]);
+    const todo = days.filter(d => !have(d) || d >= addDays(today, -1)).reverse(); // спершу свіжі дні
+    let done = 0; const warn = new Set();
+    await pool(todo, 4, async d => {
+      const j = await call('day', { day: d });
+      for (const a of accounts()) (S.cache[a.id] = S.cache[a.id] || {})[d] = [];
+      for (const x of j.receipts || []) { const r = expand(x); (S.cache[r.acc] = S.cache[r.acc] || {})[d] = (S.cache[r.acc][d] || []); S.cache[r.acc][d].push(r); }
+      (j.errors || []).forEach(e => warn.add(e));
+      done++; if (seq === loadSeq) { S.progress = `завантаження днів: ${done} з ${todo.length}`; if (!S.data) render(); else updatePeriodLine(); }
+    });
+    if (warn.size) S.error = [...warn].join(' · ');
+  } catch (e) {
+    S.error = e.message;
+    if (e.login) { S.session = null; S.me = null; }
+  }
+  if (seq !== loadSeq) return;
+  S.loading = false; S.progress = '';
+  if (S.me && S.me.role) S.data = build();
+  render();
+}
+function rebuild() { S.data = build(); render(); }
+
+// ---------- хто онлайн ----------
+const TAB_NAMES = { report: 'Звіт', overview: 'Огляд', stores: 'Точки', products: 'Товари', discounts: 'Знижки', settings: 'Налаштування' };
+const ONLINE_MS = 150e3;
+let pingBusy = false;
+async function ping() {
+  if (!S.session || !S.me || !S.me.role || pingBusy || document.visibilityState === 'hidden') return;
+  pingBusy = true;
+  try {
+    const j = await call('ping', { page: TAB_NAMES[S.tab] || '' });
+    if (j.online) { S.online = j.online; drawOnline(); }
+  } catch (e) { /* не заважаємо роботі */ }
+  pingBusy = false;
+}
+setInterval(ping, 60e3);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') ping(); });
+const ago = iso => { const m = Math.round((Date.now() - Date.parse(iso)) / 60e3); return m < 1 ? 'щойно' : m + ' хв тому'; };
+const roleLabel = u => u.role === 'owner' ? 'Власник' : u.role === 'viewer' ? 'Перегляд' : u.role === 'region' ? (u.regions || []).join(', ') : 'без доступу';
+let $online = null;
+function onlineView() {
+  $online = h('div', { style: 'position:relative' });
+  drawOnline();
+  return $online;
+}
+function drawOnline() {
+  if (!$online || !isOwner()) return;
+  const list = S.online || [];
+  const others = list.filter(u => !u.me);
+  $online.innerHTML = '';
+  const btn = h('button', { class: 'chip' + (S.onlineOpen ? ' on' : ''), title: 'Хто зараз відкрив аналітику', onclick: () => { S.onlineOpen = !S.onlineOpen; drawOnline(); } },
+    h('i', { style: `display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:${others.length ? '#16a34a' : '#9ca3af'}` }),
+    `Онлайн: ${list.length}`);
+  $online.append(btn);
+  if (S.onlineOpen) $online.append(h('div', { class: 'card', style: 'position:absolute;right:0;top:44px;z-index:30;min-width:280px;max-width:90vw;padding:10px 12px;margin:0;box-shadow:0 8px 24px rgba(0,0,0,.18)' },
+    h('div', { class: 'sub', style: 'margin-bottom:6px' }, 'Зараз в аналітиці (оновлюється щохвилини)'),
+    list.length ? list.map(u => h('div', { style: 'display:flex;gap:8px;align-items:baseline;padding:5px 0;border-top:1px solid var(--line)' },
+      h('i', { style: 'flex:none;width:8px;height:8px;border-radius:50%;background:#16a34a' }),
+      h('div', { style: 'flex:1;min-width:0' }, h('div', { style: 'font-weight:600;overflow-wrap:anywhere' }, u.email, u.me ? ' (ви)' : ''),
+        h('div', { class: 'muted', style: 'font-size:12px' }, roleLabel(u) + (u.page ? ' · ' + u.page : '') + ' · ' + ago(u.last_seen))))) : h('div', { class: 'muted' }, 'Нікого')));
+}
+
+// ---------- зведення ----------
+function build() {
+  const n = daysBetween(S.from, S.to) + 1, pf = addDays(S.from, -n), pt = addDays(S.from, -1);
+  const ready = accounts();
+  const pts = new Map(myPoints().map(p => [p.fn, p]));
+  const inList = fn => pts.has(fn);
+  const regOk = fn => !S.regions.length || S.regions.includes((pts.get(fn) || {}).region);
+  const accOk = () => true;
+  // перелік ТТ = точки, дозволені цьому користувачу
+  const storesMap = new Map();
+  for (const p of myPoints()) storesMap.set(p.fn, { code: p.fn, name: p.name, region: p.region, acc: '' });
+  for (const a of ready) for (const list of Object.values(S.cache[a.id] || {})) for (const x of list) { const s0 = storesMap.get(x.fn); if (s0 && !s0.acc) s0.acc = a.id; }
+  const allStores = [...storesMap.values()].map(x => ({ ...x, accName: accName(x.acc) }));
+  // активні ТТ = каси, по яких були чеки в поточному або попередньому періоді
+  const activeFns = new Set();
+  for (const a of ready) for (const [day, list] of Object.entries(S.cache[a.id] || {})) if (day >= pf && day <= S.to) for (const x of list) if (inList(x.fn)) activeFns.add(x.fn);
+  const stores = allStores.filter(x => activeFns.has(x.code) && regOk(x.code)).sort((a, b) => a.region.localeCompare(b.region, 'uk') || a.name.localeCompare(b.name, 'uk'));
+  const nm = fn => (storesMap.get(fn) || {}).name || fn;
+  const rg = fn => (storesMap.get(fn) || {}).region || '';
+  const stOk = fn => regOk(fn) && (!S.stores.length || S.stores.includes(fn));
+  const cur = [], prev = [];
+  for (const a of ready) {
+    for (const [day, list] of Object.entries(S.cache[a.id] || {})) {
+      const inCur = day >= S.from && day <= S.to, inPrev = day >= pf && day <= pt;
+      if (!inCur && !inPrev) continue;
+      for (const x of list) if (inList(x.fn) && stOk(x.fn)) (inCur ? cur : prev).push(x);
+    }
+  }
+  const T = list => {
+    const t = { sales_sum: 0, returns_sum: 0, revenue: 0, receipts: 0, returns: 0, positions: 0, discount: 0, disc_receipts: 0, cash: 0, card: 0 };
+    for (const x of list) {
+      if (x.type === 'S') { t.sales_sum += x.total; t.receipts++; t.positions += x.lines.length; t.discount += x.disc; if (x.disc > 0.004) t.disc_receipts++; t.cash += x.cash; t.card += x.card; }
+      else { t.returns_sum += x.total; t.returns++; }
+    }
+    t.revenue = t.sales_sum - t.returns_sum;
+    return t;
+  };
+  const group = (list, key) => { const m = new Map(); for (const x of list) { const k = key(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return m; };
+  const prevBy = group(prev, x => x.fn), prevAcc = group(prev, x => x.acc);
+  const by_store = [...group(cur, x => x.fn)].map(([fn, l]) => { const s0 = storesMap.get(fn) || {}; return { store_code: fn, store_name: nm(fn), region: rg(fn), acc: s0.acc, acc_name: accName(s0.acc), ...T(l), prev_revenue: T(prevBy.get(fn) || []).revenue }; })
+    .sort((a, b) => b.revenue - a.revenue);
+  const prevReg = group(prev, x => rg(x.fn));
+  const by_region = [...group(cur, x => rg(x.fn))].map(([region, l]) => ({ region, stores: new Set(l.map(x => x.fn)).size, ...T(l), prev_revenue: T(prevReg.get(region) || []).revenue }))
+    .sort((a, b) => a.region.localeCompare(b.region, 'uk'));
+  const by_account = [...group(cur, x => x.acc)].map(([id, l]) => ({ acc: id, name: accName(id), stores: new Set(l.map(x => x.fn)).size, ...T(l), prev_revenue: T(prevAcc.get(id) || []).revenue }))
+    .sort((a, b) => b.revenue - a.revenue);
+  const by_day = [...group(cur, x => x.day)].map(([day, l]) => { const t = T(l); return { day, revenue: t.revenue, receipts: t.receipts, discount: t.discount }; }).sort((a, b) => a.day.localeCompare(b.day));
+  const by_hour = [...group(cur, x => x.hour)].map(([hour, l]) => { const t = T(l); return { hour, revenue: t.revenue, receipts: t.receipts }; }).sort((a, b) => a.hour - b.hour);
+  const by_day_store = [...group(cur, x => x.day + '|' + x.fn)].map(([k, l]) => { const [day, store_code] = k.split('|'); return { day, store_code, revenue: T(l).revenue }; });
+  // товари (лише продажі)
+  const grpOf = (acc, l) => l.grp || 'Без групи';
+  const pm = new Map();
+  for (const x of cur) if (x.type === 'S') {
+    const seen = new Set();
+    for (const l of x.lines) {
+      const k = l.code + '|' + l.name;
+      let p = pm.get(k); if (!p) pm.set(k, p = { code: l.code, name: l.name, qty: 0, sum: 0, discount: 0, receipts: 0, st: new Set(), ac: new Set(), bs: {}, group: grpOf(x.acc, l) });
+      p.qty += l.qty; p.sum += l.sum; p.discount += l.disc; p.st.add(x.fn); p.ac.add(x.acc);
+      const b = p.bs[x.fn] || (p.bs[x.fn] = { qty: 0, sum: 0, discount: 0, receipts: 0 });
+      b.qty += l.qty; b.sum += l.sum; b.discount += l.disc;
+      if (!seen.has(k)) { p.receipts++; b.receipts++; seen.add(k); }
+    }
+  }
+  const products = [...pm.values()].map(p => ({ code: p.code, name: p.name, qty: p.qty, sum: p.sum, discount: p.discount, receipts: p.receipts, stores: p.st.size, accs: [...p.ac].map(accName), grp: p.group, by_store: p.bs }))
+    .sort((a, b) => b.sum - a.sum);
+  // знижки
+  const sells = cur.filter(x => x.type === 'S');
+  const disc_by_type = { receipt: sells.reduce((a, x) => a + x.discRec, 0), line: sells.reduce((a, x) => a + x.discLine, 0) };
+  const rpct = x => share(x.disc, x.total + x.disc);
+  const disc_buckets = [1, 2, 3, 4].map(ord => ({ ord, receipts: 0, discount: 0 }));
+  for (const x of sells) if (x.disc > 0.004) { const p = rpct(x); const b = disc_buckets[p < 5 ? 0 : p < 10 ? 1 : p < 20 ? 2 : 3]; b.receipts++; b.discount += x.disc; }
+  const disc_by_cashier = [...group(sells, x => x.fn + '|' + x.cashier)].map(([k, l]) => {
+    const t = T(l); const ds = l.filter(x => x.disc > 0.004);
+    return { cashier: l[0].cashier, store_code: l[0].fn, discount: t.discount, sales_sum: t.sales_sum, receipts: t.receipts, disc_receipts: t.disc_receipts, max_pct: ds.length ? Math.max(...ds.map(rpct)) : null };
+  });
+  const disc_products = products.filter(p => p.discount > 0.004).sort((a, b) => b.discount - a.discount);
+  const disc_big = sells.filter(x => x.disc > 0.004).map(x => ({ created_at: new Date(x.ts).toISOString(), store_code: x.fn, cashier: x.cashier, total: x.total, discount: x.disc, pct: rpct(x), kind: x.discRec > 0.004 && x.discLine > 0.004 ? 'чек+рядок' : x.discRec > 0.004 ? 'на чек' : 'на рядок' }))
+    .sort((a, b) => b.pct - a.pct || b.discount - a.discount).slice(0, 30);
+  const test_in_period = 0;
+  return { totals: T(cur), prev: T(prev), stores, by_store, by_region, by_account, by_day, by_hour, by_day_store, products, disc_by_type, disc_buckets, disc_by_cashier, disc_products, disc_big, test_in_period };
+}
+
+// ---------- підказка ----------
+function tipOn(el, html) {
+  const show = e => { $tip.innerHTML = html; $tip.classList.add('show'); move(e); el.classList && el.classList.add('act'); };
+  const move = e => {
+    const x = (e.touches ? e.touches[0].clientX : e.clientX), y = (e.touches ? e.touches[0].clientY : e.clientY);
+    const w = $tip.offsetWidth, hh = $tip.offsetHeight;
+    $tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, x - w / 2)) + 'px';
+    $tip.style.top = Math.max(8, y - hh - 14) + 'px';
+  };
+  const hide = () => { $tip.classList.remove('show'); el.classList && el.classList.remove('act'); };
+  el.addEventListener('pointerenter', show);
+  el.addEventListener('pointermove', move);
+  el.addEventListener('pointerleave', hide);
+  el.addEventListener('pointerdown', e => { show(e); clearTimeout(tipOn.t); tipOn.t = setTimeout(hide, 2500); });
+}
+
+// ---------- CSV ----------
+function csvBtn(name, rows, cols) {
+  return h('button', { class: 'csv', title: 'Завантажити для Excel', onclick: () => {
+    const esc2 = v => { const t = v === null || v === undefined ? '' : typeof v === 'number' ? String(v).replace('.', ',') : String(v); return /[;"\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+    const text = '﻿' + [cols.map(c => c[0]).join(';'), ...rows.map(r => cols.map(c => esc2(c[1](r))).join(';'))].join('\r\n');
+    const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' })), download: `${name}_${S.from}_${S.to}.csv` });
+    document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  } }, '⬇ Excel');
+}
+
+// ---------- графіки ----------
+function chartWidth(half) {
+  const inner = Math.min(innerWidth, 1100) - 32 - 30;
+  return Math.max(280, half && innerWidth >= 860 ? inner / 2 - 6 : inner);
+}
+function columns(rows, { label, value, tip, height = 170, highlight, half }) {
+  const W = chartWidth(half), H = height, padL = 44, padB = 22, padT = 8;
+  const max = Math.max(1, ...rows.map(value));
+  const step = niceStep(max);
+  const top = Math.ceil(max / step) * step;
+  const svg = s('svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, role: 'img' });
+  const y = v => padT + (H - padT - padB) * (1 - v / top);
+  for (let v = 0; v <= top + 1e-9; v += step) {
+    svg.append(s('line', { class: 'gl', x1: padL, x2: W, y1: y(v), y2: y(v) }));
+    const t = s('text', { x: padL - 6, y: y(v) + 3.5, 'text-anchor': 'end' }); t.textContent = compact(v); svg.append(t);
+  }
+  const n = rows.length, band = (W - padL) / Math.max(n, 1), bw = Math.min(24, band * 0.7);
+  const every = Math.ceil(n / Math.floor((W - padL) / 46));
+  rows.forEach((r, i) => {
+    const v = Math.max(0, value(r)), x = padL + band * i + (band - bw) / 2, yy = y(v), hgt = H - padB - yy;
+    const g = s('g');
+    const hit = s('rect', { class: 'hit', x: padL + band * i, y: padT, width: band, height: H - padT - padB });
+    const r4 = Math.min(4, bw / 2, hgt);
+    const path = s('path', { class: 'col' + (highlight && !highlight(r) ? ' dim' : ''), d: hgt <= 0 ? '' : `M${x},${H - padB}V${yy + r4}Q${x},${yy} ${x + r4},${yy}H${x + bw - r4}Q${x + bw},${yy} ${x + bw},${yy + r4}V${H - padB}Z` });
+    g.append(hit, path);
+    if (i % every === 0) { const t = s('text', { x: x + bw / 2, y: H - 6, 'text-anchor': 'middle' }); t.textContent = label(r); g.append(t); }
+    tipOn(hit, tip(r)); hit.addEventListener('pointerenter', () => path.classList.add('act')); hit.addEventListener('pointerleave', () => path.classList.remove('act'));
+    svg.append(g);
+  });
+  return svg;
+}
+function niceStep(max) {
+  const raw = max / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+}
+function hbars(rows, { label, value, text, tip, color }) {
+  const max = Math.max(1, ...rows.map(r => Math.abs(value(r))));
+  return h('div', { class: 'hb' }, rows.map(r => {
+    const row = h('div', { class: 'hb-row' },
+      h('div', { class: 'hb-label', html: label(r) }),
+      h('div', { class: 'hb-track' },
+        h('div', { class: 'hb-bar', style: `width:${(100 * Math.abs(value(r)) / max).toFixed(2)}%;${color ? 'background:' + color(r) : ''}` })),
+      h('span', { class: 'hb-val num' }, text(r)));
+    if (tip) tipOn(row, tip(r));
+    return row;
+  }));
+}
+function seg(parts) {
+  const total = parts.reduce((a, p) => a + Math.max(0, p.value), 0) || 1;
+  const bar = h('div', { class: 'seg' }, parts.filter(p => p.value > 0).map(p => {
+    const d = h('div', { style: `width:${100 * p.value / total}%;background:${p.color}` });
+    tipOn(d, `<b>${p.label}</b><br>${p.fmt(p.value)} · ${pct(100 * p.value / total)}`); return d;
+  }));
+  return h('div', {}, bar, h('div', { class: 'legend' }, parts.map(p => h('span', {}, h('i', { style: 'background:' + p.color }), `${p.label}: ${p.fmt(p.value)} (${pct(100 * Math.max(0, p.value) / total)})`))));
+}
+function seqColor(v, max) {
+  if (!(v > 0)) return 'var(--seq-0)';
+  const k = Math.min(7, 1 + Math.floor(6.999 * v / max));
+  return `var(--seq-${k})`;
+}
+const ACC_COLORS = ['var(--s1)', 'var(--s2)', 'var(--good)', 'var(--accent)', 'var(--seq-6)'];
+const accColor = id => ACC_COLORS[Math.max(0, accounts().findIndex(a => a.id === id)) % ACC_COLORS.length];
+
+// ---------- плитки ----------
+function delta(cur, prev, goodUp = true) {
+  if (!prev) return h('div', { class: 'd' }, 'попередній період: —');
+  const d = 100 * (cur - prev) / Math.abs(prev);
+  const up = d >= 0;
+  const cls = Math.abs(d) < 0.05 ? '' : up === goodUp ? (up ? 'up-good' : 'down-good') : (up ? 'up-bad' : 'down-bad');
+  return h('div', { class: 'd' }, h('span', { class: cls }, (up ? '▲ ' : '▼ ') + nf1.format(Math.abs(d)) + '%'), ' до попер. періоду');
+}
+function tile(label, value, sub) { return h('div', { class: 'tile' }, h('div', { class: 'l' }, label), h('div', { class: 'v num' }, value), sub || null); }
+function card(title, sub, body, tools) {
+  return h('div', { class: 'card' }, h('div', { class: 'card-head' }, h('div', {}, h('h2', {}, title), sub ? h('div', { class: 'sub' }, sub) : null), tools || null), body);
+}
+
+// ---------- екрани ----------
+let $periodLine = null;
+function periodText() {
+  const period = S.from === S.to ? `${dlabel(S.from)} (${dow(S.from)})` : `${dlabel(S.from)} — ${dlabel(S.to)} · ${daysBetween(S.from, S.to) + 1} дн.`;
+  const stTxt = S.stores.length && S.data ? S.stores.map(c => storeName(S.data, c)).join(', ') : (S.regions.length ? S.regions.join(', ') : (allRegions().length > 1 ? 'усі регіони' : (allRegions()[0] || 'усі ТТ')));
+  return [period, stTxt, S.loading ? (S.progress || 'оновлення…') : ''].filter(Boolean).join(' · ');
+}
+function updatePeriodLine() { if ($periodLine) $periodLine.textContent = periodText(); }
+
+function render() {
+  $root.innerHTML = ''; $periodLine = null;
+  if (!S.session) return $root.append(loginView());
+  if (!S.me && S.loading) return $root.append(h('div', { class: 'loading', style: 'margin-top:20vh' }, 'Вхід…'));
+  if (S.me && !S.me.role) return $root.append(noAccessView());
+  if (!S.me) return $root.append(h('div', { class: 'wrap' }, h('div', { class: 'note' }, S.error || 'Не вдалося завантажити', h('button', { class: 'csv', onclick: load }, 'Повторити')), h('button', { class: 'more', onclick: () => { logout(); render(); } }, 'Вийти')));
+  $root.append(headerView());
+  const main = h('div', { class: 'wrap' });
+  $root.append(main);
+  if (S.tab === 'settings' && isOwner()) { main.append(settingsView()); return; }
+  if (!myPoints().length) { main.append(h('div', { class: 'empty' }, isOwner() ? 'Немає жодної ТТ — додайте точки в «⚙ Налаштування»' : 'Для вашого регіону ще немає ТТ')); return; }
+  if (S.error) main.append(h('div', { class: 'note' }, S.error, h('button', { class: 'csv', onclick: load }, 'Повторити')));
+  if (S.loading && !S.data) return main.append(h('div', { class: 'loading' }, 'Завантаження чеків з Checkbox…', h('div', { style: 'margin-top:6px;font-size:13px' }, S.progress)));
+  if (!S.data) return;
+  const d = S.data;
+  main.append($periodLine = h('div', { class: 'period' }, periodText()));
+  if (!N(d.totals.receipts) && !N(d.totals.returns) && S.tab !== 'report') { main.append(h('div', { class: 'empty' }, 'За цей період продажів немає')); return; }
+  main.append(S.tab === 'report' ? reportView(d) : S.tab === 'overview' ? overview(d) : S.tab === 'stores' ? storesView(d) : S.tab === 'products' ? productsView(d) : discountsView(d));
+}
+
+function headerView() {
+  const d = S.data;
+  const storeList = (d && d.stores) || [];
+  const custom = h('div', { class: 'custom' + (S.period === 'custom' ? ' show' : '') },
+    h('input', { type: 'date', value: S.from, max: kyivToday(), onchange: e => { S.from = e.target.value; } }), '—',
+    h('input', { type: 'date', value: S.to, max: kyivToday(), onchange: e => { S.to = e.target.value; } }),
+    h('button', { class: 'chip on', onclick: () => { if (S.from > S.to) [S.from, S.to] = [S.to, S.from]; store.set('custom', [S.from, S.to]); load(); } }, 'Показати'));
+  const setPeriod = p => {
+    S.period = p[0]; store.set('period', p[0]);
+    if (p[0] === 'custom') { render(); return; }
+    [S.from, S.to] = p[2](kyivToday()); load();
+  };
+  const toggleStore = code => {
+    if (code === null) S.stores = [];
+    else S.stores = S.stores.includes(code) ? S.stores.filter(c => c !== code) : [...S.stores, code];
+    store.set('stores', S.stores); rebuild();
+  };
+  const toggleRegion = r => {
+    // обирається лише один регіон; повторне натискання — знову «Усі регіони»
+    S.regions = r === null || (S.regions.length === 1 && S.regions[0] === r) ? [] : [r];
+    store.set('regions', S.regions);
+    S.data = build();
+    const ok = new Set(S.data.stores.map(x => x.code));
+    if (S.stores.some(c => !ok.has(c))) { S.stores = S.stores.filter(c => ok.has(c)); store.set('stores', S.stores); S.data = build(); }
+    render();
+  };
+  const tabs = [['report', 'Звіт'], ['overview', 'Огляд'], ['stores', 'Точки'], ['products', 'Товари'], ['discounts', 'Знижки']];
+  if (isOwner()) tabs.push(['settings', '⚙ Налаштування']);
+  const regs = allRegions();
+  const roleName = S.me && S.me.role === 'region' ? (S.me.regions || []).join(', ') : S.me && S.me.role === 'viewer' ? 'Перегляд' : '';
+  return h('header', {}, h('div', { class: 'bar' },
+    h('div', { class: 'title' }, h('div', { class: 'logo' }, 'МП'), h('h1', {}, 'Аналітика Checkbox'),
+      h('button', { class: 'iconbtn', title: 'Оновити', onclick: load }, '⟳'),
+      isOwner() ? h('div', { style: 'margin-left:auto' }, onlineView()) : null,
+      h('span', { class: 'muted', style: (isOwner() ? '' : 'margin-left:auto;') + 'font-size:12.5px;text-align:right', title: S.session && S.session.email }, (S.session && S.session.email) || '', roleName ? h('div', {}, roleName) : null),
+      h('button', { class: 'iconbtn', title: 'Вийти', onclick: () => { if (confirm('Вийти з аналітики?')) { logout(); render(); } } }, '⎋')),
+    h('div', { class: 'chips' }, PERIODS.map(p => h('button', { class: 'chip' + (S.period === p[0] ? ' on' : ''), onclick: () => setPeriod(p) }, p[1]))),
+    custom,
+    regs.length > 1 ? h('div', { class: 'chips' },
+      h('button', { class: 'chip' + (!S.regions.length ? ' on' : ''), onclick: () => toggleRegion(null) }, 'Усі регіони'),
+      regs.map(r => h('button', { class: 'chip' + (S.regions.includes(r) ? ' on' : ''), onclick: () => toggleRegion(r) }, '📍 ' + r))) : null,
+    h('div', { class: 'chips' },
+      h('button', { class: 'chip' + (!S.stores.length ? ' on' : ''), onclick: () => toggleStore(null) }, 'Усі ТТ'),
+      storeList.map(x => h('button', { class: 'chip' + (S.stores.includes(x.code) ? ' on' : ''), title: x.code, onclick: () => toggleStore(x.code) }, x.name)),
+      null),
+    h('div', { class: 'tabs' }, tabs.map(([k, l]) => h('button', { class: 'tab' + (S.tab === k ? ' on' : ''), onclick: () => { S.tab = k; store.set('tab', k); setTimeout(ping, 300); if (k === 'settings') loadAdmin(); else if (!S.data && !S.loading) load(); else render(); scrollTo(0, 0); } }, l)))));
+}
+
+const storeName = (d, code) => { const x = (d.stores || []).find(s0 => s0.code === code); return (x && x.name) || code; };
+const storeAcc = (d, code) => { const x = (d.stores || []).find(s0 => s0.code === code); return x ? x.accName : ''; };
+const multi = () => false; // назви акаунтів ніде не показуємо
+
+// ---------- вхід ----------
+function loginView() {
+  const email = h('input', { type: 'email', autocomplete: 'username', value: store.get('lastEmail') || '' });
+  const pass = h('input', { type: 'password', autocomplete: 'current-password' });
+  const err = h('div', { class: 'err' }, S.error || '');
+  const btn = h('button', { class: 'primary' }, 'Увійти');
+  const go = async e => {
+    e.preventDefault(); err.textContent = ''; btn.disabled = true; btn.textContent = 'Вхід…';
+    try { await auth('password', { email: email.value.trim(), password: pass.value }); store.set('lastEmail', email.value.trim()); S.error = null; load(); }
+    catch (x) { err.textContent = x.message; btn.disabled = false; btn.textContent = 'Увійти'; }
+  };
+  setTimeout(() => (email.value ? pass : email).focus(), 50);
+  return h('div', { class: 'login' }, h('form', { class: 'card', onsubmit: go },
+    h('div', { class: 'title' }, h('div', { class: 'logo' }, 'МП'), h('h1', {}, 'Аналітика Checkbox')),
+    h('p', { class: 'muted', style: 'font-size:13.5px' }, 'Увійдіть своїм email і паролем. Їх видає власник.'),
+    h('label', {}, 'Email'), email, h('label', {}, 'Пароль'), pass, btn, err));
+}
+function noAccessView() {
+  return h('div', { class: 'login' }, h('div', { class: 'card' },
+    h('div', { class: 'title' }, h('div', { class: 'logo' }, 'МП'), h('h1', {}, 'Аналітика Checkbox')),
+    h('p', {}, 'Ви увійшли як ', h('b', {}, (S.me && S.me.email) || (S.session && S.session.email)), '.'),
+    h('p', { class: 'muted' }, 'Доступ ще не надано. Попросіть власника відкрити «⚙ Налаштування → Користувачі» і обрати для вас регіон, потім натисніть «Перевірити ще раз».'),
+    h('button', { class: 'primary', onclick: () => load() }, 'Перевірити ще раз'),
+    h('button', { class: 'more', onclick: () => { logout(); render(); } }, 'Вийти')));
+}
+
+// ---------- налаштування (лише власник) ----------
+const ROLES = { owner: 'Власник', viewer: 'Перегляд усіх регіонів', region: 'Регіон' };
+const ROLE_HELP = {
+  owner: 'бачить усі регіони, змінює акаунти Checkbox, точки й доступи',
+  viewer: 'бачить аналітику по всіх регіонах, нічого не змінює',
+  region: 'бачить лише ТТ обраних регіонів',
+};
+const when = iso => iso ? new Date(iso).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Kyiv' }) : 'ще не входив';
+async function loadAdmin() {
+  S.adminBusy = true; S.adminErr = null; render();
+  try { S.admin = await call('admin_get'); } catch (e) { S.adminErr = e.message; }
+  S.adminBusy = false; render();
+}
+function settingsView() {
+  if (S.adminErr) return h('div', { class: 'note' }, S.adminErr, h('button', { class: 'csv', onclick: loadAdmin }, 'Повторити'));
+  if (!S.admin) return h('div', { class: 'loading' }, 'Завантаження…');
+  const A = S.admin;
+  const regionsAll = [...new Set(A.points.map(p => p.region))].sort((a, b) => a.localeCompare(b, 'uk'));
+  return h('div', {}, usersCard(A, regionsAll), pointsCard(A), accountsCardAdmin(A),
+    h('p', { class: 'muted', style: 'font-size:12.5px;margin-top:6px' }, 'Паролі Checkbox зберігаються лише на сервері (Supabase) і нікому не показуються — навіть тут. Співробітники входять своїм email і бачать тільки свої регіони.'));
+}
+
+// користувачі та доступ по регіонах
+function usersCard(A, regionsAll) {
+  const email = h('input', { type: 'email', placeholder: 'email співробітника', autocomplete: 'off' });
+  const pass = h('input', { type: 'text', placeholder: 'пароль (мін. 6 символів)', autocomplete: 'off' });
+  const msg = h('span', { class: 'umsg' });
+  const add = h('button', { class: 'csv', onclick: async () => {
+    add.disabled = true; msg.className = 'umsg'; msg.textContent = 'Створення…';
+    try { await call('admin_create_user', { email: email.value, password: pass.value }); msg.className = 'umsg ok'; msg.textContent = 'Створено — тепер оберіть доступ нижче'; email.value = pass.value = ''; S.admin = await call('admin_get'); setTimeout(render, 700); }
+    catch (e) { msg.className = 'umsg bad'; msg.textContent = e.message; }
+    add.disabled = false;
+  } }, '+ Додати');
+  return card('Користувачі та доступ', 'Кожному співробітнику — свій email і пароль. Роль «Регіон» бачить лише ТТ обраних регіонів.',
+    h('div', {},
+      h('div', { class: 'tools', style: 'margin:0 0 6px' }, email, pass, add), msg,
+      h('div', { class: 'users', style: 'margin-top:10px' }, A.users.map(u => userRow(u, regionsAll))),
+      h('div', { class: 'roles' }, Object.entries(ROLES).map(([k, v]) => h('div', {}, h('b', {}, v), ' — ', ROLE_HELP[k])))),
+    h('button', { class: 'csv', disabled: S.adminBusy || null, onclick: loadAdmin }, '⟳'));
+}
+function userRow(u, regionsAll) {
+  const st = { role: u.role || 'none', regions: new Set(u.regions || []) };
+  const msg = h('span', { class: 'umsg' });
+  const regBox = h('div', { class: 'ustores' }, regionsAll.map(r => {
+    const cb = h('input', { type: 'checkbox', checked: st.regions.has(r) || null, onchange: e => { e.target.checked ? st.regions.add(r) : st.regions.delete(r); } });
+    return h('label', {}, cb, ' ', r);
+  }));
+  const showRegs = () => { regBox.style.display = st.role === 'region' ? '' : 'none'; };
+  const sel = h('select', { disabled: u.me || null, onchange: e => { st.role = e.target.value; showRegs(); } },
+    [['none', 'Немає доступу'], ['region', ROLES.region], ['viewer', ROLES.viewer], ['owner', ROLES.owner]].map(([v, l]) => h('option', { value: v, selected: st.role === v || null }, l)));
+  showRegs();
+  const save = h('button', { class: 'csv', disabled: u.me || null, onclick: async () => {
+    if (st.role === 'owner' && u.role !== 'owner' && !confirm(u.email + ' зможе змінювати паролі Checkbox, точки й доступи. Продовжити?')) return;
+    save.disabled = true; msg.className = 'umsg'; msg.textContent = 'Збереження…';
+    try {
+      await call('admin_set_access', { user_id: u.id, role: st.role, regions: [...st.regions] });
+      u.role = st.role === 'none' ? null : st.role; u.regions = st.role === 'region' ? [...st.regions] : [];
+      msg.className = 'umsg ok'; msg.textContent = 'Збережено';
+    } catch (e) { msg.className = 'umsg bad'; msg.textContent = e.message; }
+    save.disabled = false;
+  } }, 'Зберегти');
+  const pwd = h('button', { class: 'csv', title: 'Задати новий пароль', onclick: async () => {
+    const p = prompt('Новий пароль для ' + u.email + ' (мін. 6 символів):'); if (!p) return;
+    msg.className = 'umsg'; msg.textContent = 'Збереження…';
+    try { await call('admin_set_password', { user_id: u.id, password: p }); msg.className = 'umsg ok'; msg.textContent = 'Пароль змінено'; }
+    catch (e) { msg.className = 'umsg bad'; msg.textContent = e.message; }
+  } }, '🔑');
+  return h('div', { class: 'urow' },
+    h('div', { class: 'nm' }, u.last_seen && Date.now() - Date.parse(u.last_seen) < ONLINE_MS ? h('i', { title: 'онлайн', style: 'display:inline-block;width:8px;height:8px;border-radius:50%;background:#16a34a;margin-right:6px' }) : null,
+      u.email, u.me ? h('span', { class: 'badge a', style: 'margin-left:6px' }, 'ви') : null,
+      h('small', {}, (u.last_seen && Date.now() - Date.parse(u.last_seen) < ONLINE_MS ? 'Онлайн зараз' + (u.page ? ' · ' + u.page : '') : 'Був в аналітиці: ' + (u.last_seen ? when(u.last_seen) : when(u.last_sign_in_at))) + (u.role === 'region' && u.regions.length ? ' · ' + u.regions.join(', ') : ''))),
+    h('div', { class: 'uctl' }, sel, save, u.me ? null : pwd, msg),
+    regBox);
+}
+
+// точки: номер ПРРО, назва, регіон
+function pointsCard(A) {
+  const rows = A.points.map(p => ({ ...p }));
+  const msg = h('span', { class: 'umsg' });
+  const box = h('div');
+  const regList = h('datalist', { id: 'regions-list' });
+  const draw = () => {
+    regList.innerHTML = '';
+    [...new Set(rows.map(r => r.region).filter(Boolean).concat(['Дніпро', 'Полтава']))].forEach(r => regList.append(h('option', { value: r })));
+    box.innerHTML = '';
+    box.append(h('div', { class: 'tw' }, h('table', { class: 't' },
+      h('thead', {}, h('tr', {}, ['Номер ПРРО', 'Назва ТТ', 'Регіон', ''].map(x => h('th', {}, x)))),
+      h('tbody', {}, rows.map((r, i) => h('tr', {},
+        h('td', {}, h('input', { value: r.fn, style: 'width:120px', inputmode: 'numeric', oninput: e => { r.fn = e.target.value.trim(); } })),
+        h('td', {}, h('input', { value: r.name, style: 'width:160px', oninput: e => { r.name = e.target.value; } })),
+        h('td', {}, h('input', { value: r.region, list: 'regions-list', style: 'width:130px', oninput: e => { r.region = e.target.value; } })),
+        h('td', {}, h('button', { class: 'csv', title: 'Прибрати ТТ', onclick: () => { rows.splice(i, 1); draw(); } }, '✕'))))))));
+  };
+  draw();
+  const save = h('button', { class: 'primary', style: 'width:auto;margin:0;padding:10px 22px', onclick: async () => {
+    save.disabled = true; msg.className = 'umsg'; msg.textContent = 'Збереження…';
+    try { await call('admin_save_points', { points: rows }); S.admin = await call('admin_get'); msg.className = 'umsg ok'; msg.textContent = 'Збережено'; S.data = null; }
+    catch (e) { msg.className = 'umsg bad'; msg.textContent = e.message; }
+    save.disabled = false;
+  } }, 'Зберегти точки');
+  return card('Точки та регіони', 'У звітах показуються лише ці ТТ. Регіон можна вписати будь-який — новий регіон з\'явиться автоматично.',
+    h('div', {}, regList, box,
+      h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px' },
+        h('button', { class: 'csv', onclick: () => { rows.push({ fn: '', name: '', region: rows.length ? rows[rows.length - 1].region : 'Дніпро' }); draw(); } }, '+ Додати ТТ'), save, msg)));
+}
+
+// акаунти Checkbox (паролі лише на сервері)
+function accountsCardAdmin(A) {
+  const old = !A.accounts.length && OLD_CFG && Array.isArray(OLD_CFG.accounts) ? OLD_CFG.accounts.filter(a => a.login || a.license) : [];
+  const list = A.accounts.length ? A.accounts.map(a => ({ ...a, password: '', pin: '' }))
+    : old.length ? old.map(a => ({ id: '', name: a.name || '', login: a.login || '', password: a.password || '', license: a.license || '', pin: a.pin || '' }))
+    : [{ id: '', name: 'Акаунт 1', login: '', password: '', license: '', pin: '' }];
+  const box = h('div', { class: 'users' });
+  const msg = h('span', { class: 'umsg' });
+  const draw = () => {
+    box.innerHTML = '';
+    list.forEach((a, i) => {
+      const inp = (k, ph, type = 'text') => h('input', { type, placeholder: ph, value: a[k] || '', autocomplete: type === 'password' ? 'new-password' : 'off', oninput: e => { a[k] = e.target.value.trim(); } });
+      const res = h('span', { class: 'umsg' });
+      const test = h('button', { class: 'csv', onclick: async () => {
+        res.className = 'umsg'; res.textContent = 'Перевірка…'; test.disabled = true;
+        try {
+          const j = await call('admin_test_account', { account: a });
+          const known = new Set(A.points.map(p => p.fn));
+          res.className = 'umsg ok'; res.textContent = `✓ Вхід успішний · кас: ${j.registers.length}` + (j.registers.length ? ' — ' + j.registers.map(x => x.fn + (known.has(x.fn) ? '' : ' (немає в списку точок)')).join(', ') : '');
+        } catch (e) { res.className = 'umsg bad'; res.textContent = e.message; }
+        test.disabled = false;
+      } }, 'Перевірити');
+      box.append(h('div', { class: 'urow', style: 'grid-template-columns:1fr' },
+        h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' },
+          h('input', { class: 'nm', style: 'flex:1 1 160px;font-weight:650', value: a.name, placeholder: 'Назва (напр. ФОП Іваненко)', oninput: e => { a.name = e.target.value; } }),
+          test,
+          list.length > 1 ? h('button', { class: 'csv', title: 'Видалити акаунт', onclick: () => { if (confirm('Видалити «' + a.name + '»?')) { list.splice(i, 1); draw(); } } }, '✕') : null),
+        h('div', { class: 'tools', style: 'margin:0' }, inp('login', 'Логін касира'), inp('password', a.hasPassword ? 'Пароль збережено — введіть, щоб змінити' : 'Пароль касира', 'password')),
+        h('details', {}, h('summary', { class: 'muted', style: 'font-size:13px;cursor:pointer' }, 'Або вхід через ключ ліцензії каси + PIN-код касира'),
+          h('div', { class: 'tools', style: 'margin:8px 0 0' }, inp('license', 'Ключ ліцензії каси'), inp('pin', a.hasPin ? 'PIN збережено — введіть, щоб змінити' : 'PIN-код касира', 'password'))),
+        res));
+    });
+  };
+  draw();
+  const save = h('button', { class: 'primary', style: 'width:auto;margin:0;padding:10px 22px', onclick: async () => {
+    save.disabled = true; msg.className = 'umsg'; msg.textContent = 'Збереження…';
+    try { await call('admin_save_accounts', { accounts: list }); store.del('cfg'); store.del('tokens'); S.admin = await call('admin_get'); S.cache = {}; S.data = null; msg.className = 'umsg ok'; msg.textContent = 'Збережено'; setTimeout(render, 700); }
+    catch (e) { msg.className = 'umsg bad'; msg.textContent = e.message; }
+    save.disabled = false;
+  } }, 'Зберегти акаунти');
+  return card('Акаунти Checkbox', 'Логін і пароль касира, під яким видно чеки в my.checkbox.ua (найкраще — з правом перегляду всіх кас).',
+    h('div', {}, old.length ? h('div', { class: 'note' }, 'Логіни й паролі підставлено зі старої версії на цьому комп\'ютері. Натисніть «Зберегти акаунти» — вони збережуться на сервері й зітруться з браузера.') : null, box,
+      h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px' },
+        h('button', { class: 'csv', onclick: () => { list.push({ id: '', name: 'Акаунт ' + (list.length + 1), login: '', password: '', license: '', pin: '' }); draw(); } }, '+ Додати акаунт'), save, msg)));
+}
+
+function overview(d) {
+  const t = d.totals, p = d.prev;
+  const avg = share(t.sales_sum, t.receipts) / 100, pavg = share(p.sales_sum, p.receipts) / 100;
+  const gross = N(t.revenue) + N(t.discount);
+  const byDayFull = fillDays(d.by_day || [], S.from, S.to);
+  return h('div', {},
+    h('div', { class: 'tiles' },
+      tile('Виручка', uah(t.revenue), delta(N(t.revenue), N(p.revenue))),
+      tile('Чеків', int(t.receipts), delta(N(t.receipts), N(p.receipts))),
+      tile('Середній чек', uah(avg), delta(avg, pavg)),
+      tile('Знижки', uah(t.discount), h('div', { class: 'd' }, pct(share(t.discount, gross)) + ' від суми до знижок')),
+      tile('Повернення', uah(t.returns_sum), h('div', { class: 'd' }, int(t.returns) + ' чеків'))),
+    card('Оплата', null, seg([
+      { label: 'Готівка', value: N(t.cash), color: 'var(--s1)', fmt: uah },
+      { label: 'Картка', value: N(t.card), color: 'var(--s2)', fmt: uah }])),
+    byDayFull.length > 1 ? card('Виручка по днях', 'Натисніть стовпчик, щоб побачити суму', columns(byDayFull, {
+      label: r => r.day.slice(8).replace(/^0/, ''), value: r => N(r.revenue),
+      tip: r => `<b>${dlabel(r.day)}, ${dow(r.day)}</b><br>${uah(r.revenue)} · ${int(r.receipts)} чеків`,
+    })) : null,
+    h('div', {},
+      card('Виручка по годинах', 'Коли найбільше покупців', columns(fillHours(d.by_hour), {
+        label: r => String(r.hour), value: r => N(r.revenue), height: 150,
+        tip: r => `<b>${r.hour}:00–${r.hour + 1}:00</b><br>${uah(r.revenue)} · ${int(r.receipts)} чеків`,
+      }))),
+    card('Точки', 'Виручка за період', hbars(d.by_store || [], {
+      label: r => esc(r.store_name || r.store_code) + (multi() ? ` <small>${esc(r.acc_name)}</small>` : ''), value: r => N(r.revenue), text: r => compact(r.revenue) + ' ₴',
+      color: multi() ? r => accColor(r.acc) : null,
+      tip: r => `<b>${esc(r.store_name || r.store_code)}</b><br>${uah(r.revenue)} · ${int(r.receipts)} чеків`,
+    })));
+}
+function fillDays(rows, from, to) {
+  const m = new Map(rows.map(r => [r.day, r])); const out = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) out.push(m.get(d) || { day: d, revenue: 0, receipts: 0, discount: 0 });
+  return out;
+}
+function fillHours(rows) {
+  const m = new Map((rows || []).map(r => [r.hour, r]));
+  const hs = (rows || []).map(r => r.hour); if (!hs.length) return [];
+  const out = []; for (let hh = Math.min(...hs); hh <= Math.max(...hs); hh++) out.push(m.get(hh) || { hour: hh, revenue: 0, receipts: 0 });
+  return out;
+}
+
+// Звіт по магазинах: продажі, повернення, виручка, чеки, середній чек, позицій у чеку
+function shiftPeriod(dir) {
+  const n = daysBetween(S.from, S.to) + 1;
+  const f = addDays(S.from, dir * n), t = addDays(S.to, dir * n);
+  if (t > kyivToday()) return;
+  S.period = 'custom'; S.from = f; S.to = t; store.set('period', 'custom'); store.set('custom', [f, t]); load();
+}
+const dmy = iso => iso.split('-').reverse().join('.');
+function reportView(d) {
+  const by = new Map((d.by_store || []).map(r => [r.store_code, r]));
+  let rows = (d.by_store || []).map(r => ({ ...r }));
+  for (const x of d.stores || []) {
+    if (by.has(x.code) || (S.stores.length && !S.stores.includes(x.code))) continue;
+    rows.push({ store_code: x.code, store_name: x.name, region: x.region, acc: x.acc, acc_name: x.accName, sales_sum: 0, returns_sum: 0, revenue: 0, receipts: 0, positions: 0, zero: true });
+  }
+  const nm = r => r.store_name || storeName(d, r.store_code) || r.store_code;
+  const multiReg = (d.by_region || []).length > 1;
+  const avg = r => N(r.receipts) ? N(r.sales_sum) / N(r.receipts) : 0;
+  const pos = r => N(r.receipts) ? N(r.positions) / N(r.receipts) : 0;
+  const narrow = innerWidth < 560;
+  const cols = [
+    ['name', 'Магазин', nm, null],
+    ['sales', narrow ? 'Продажі' : 'Сума продажів', r => N(r.sales_sum), v => nf2.format(v)],
+    ['ret', narrow ? 'Повер­нення' : 'Сума повернень', r => N(r.returns_sum), v => nf2.format(v)],
+    ['rev', 'Виручка', r => N(r.revenue), v => nf2.format(v)],
+    ['cnt', narrow ? 'Чеків' : 'К-сть чеків', r => N(r.receipts), v => int(v)],
+    ['avg', narrow ? 'Сер. чек' : 'Середній чек', avg, v => nf2.format(v)],
+    ['pos', narrow ? 'Поз. у чеку' : 'Позицій у чеку', pos, v => nf2.format(v)],
+  ];
+  const [sk, sd] = S.rsort;
+  const col = cols.find(c => c[0] === sk) || cols[0];
+  rows.sort((a, b) => col[0] === 'name' ? sd * String(nm(a)).localeCompare(String(nm(b)), 'uk') : sd * (col[2](a) - col[2](b)) || String(nm(a)).localeCompare(String(nm(b)), 'uk'));
+  const t = d.totals;
+  const tot = { store_name: 'Разом', sales_sum: t.sales_sum, returns_sum: t.returns_sum, revenue: t.revenue, receipts: t.receipts, positions: t.positions };
+  const setSort = k => { S.rsort = [k, sk === k ? -sd : (k === 'name' ? 1 : -1)]; store.set('rsort', S.rsort); render(); };
+  const title = S.from === S.to ? `Звіт за ${dmy(S.from)}` : `Звіт за ${dmy(S.from)} — ${dmy(S.to)}`;
+  const nextOff = addDays(S.to, daysBetween(S.from, S.to) + 1) > kyivToday();
+  return h('div', {},
+    h('div', { class: 'rep-head' },
+      h('button', { class: 'iconbtn', title: 'Попередній період', onclick: () => shiftPeriod(-1) }, '‹'),
+      h('h2', {}, title),
+      h('button', { class: 'iconbtn', title: 'Наступний період', disabled: nextOff || null, style: nextOff ? 'opacity:.35' : null, onclick: () => shiftPeriod(1) }, '›')),
+    h('div', { class: 'rep-wrap' }, h('table', { class: 'rep' },
+      h('thead', {}, h('tr', {}, cols.map(c => h('th', { class: (sk === c[0] ? 'on' : '') + (sk === c[0] && sd > 0 ? ' asc' : ''), title: 'Сортувати', onclick: () => setSort(c[0]) }, c[1])))),
+      h('tbody', {}, rows.map(r => h('tr', { class: r.zero ? 'zero' : '' }, cols.map((c, i) => {
+        if (!i) return h('td', {}, nm(r), multiReg ? h('small', { class: 'muted', style: 'display:block;font-size:11.5px' }, r.region || '') : null);
+        const v = c[2](r);
+        return h('td', { class: c[0] === 'ret' && v > 0 ? 'neg' : '' }, c[3](v));
+      })))),
+      h('tfoot', {},
+        multiReg ? d.by_region.map(g => h('tr', {}, cols.map((c, i) => h('td', { style: 'font-weight:600' }, i ? c[3](c[2](g)) : '📍 ' + g.region)))) : null,
+        h('tr', {}, cols.map((c, i) => h('td', {}, i ? c[3](c[2](tot)) : 'Разом:')))))),
+    h('div', { style: 'display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap' },
+      csvBtn('звіт_по_магазинах', rows.concat(multiReg ? d.by_region.map(g => ({ ...g, store_name: 'Разом ' + g.region })) : [], [tot]), [['Регіон', r => r.region || ''], ...cols.map(c => [c[1], r => c[0] === 'name' ? nm(r) : Math.round(c[2](r) * 100) / 100])]),
+      h('span', { class: 'muted', style: 'font-size:12.5px' }, 'Середній чек — сума продажів ÷ чеки (без повернень). Натисніть заголовок колонки, щоб відсортувати.')));
+}
+
+// Стан акаунтів: чи вдалося завантажити дані з кожного
+function accountsCard(d) {
+  const byAcc = new Map((d.by_account || []).map(x => [x.acc, x]));
+  const narrow = innerWidth < 560;
+  return card('Акаунти Checkbox', 'Звідки взято дані. ⚠ — акаунт не завантажився, його продажів немає у звіті',
+    h('div', { class: 'tw' }, h('table', { class: 't' },
+      h('thead', {}, h('tr', {}, (narrow ? ['Акаунт', 'Виручка', 'Чеків'] : ['Акаунт', 'Стан', 'ТТ', 'Виручка', 'До попер.', 'Чеків', 'Сер. чек']).map((c, i) => h('th', { class: i > (narrow ? 0 : 1) ? 'r' : '' }, c)))),
+      h('tbody', {}, accounts().map(a => {
+        const st = S.accState[a.id] || {}; const r = byAcc.get(a.id) || {};
+        const stEl = st.status === 'err' ? h('span', { class: 'dev off' }, h('i'), 'помилка') : st.status === 'load' ? h('span', { class: 'dev late' }, h('i'), 'завантаження') : h('span', { class: 'dev on' }, h('i'), 'дані отримано');
+        const dp = N(r.prev_revenue) ? 100 * (N(r.revenue) - N(r.prev_revenue)) / N(r.prev_revenue) : null;
+        return h('tr', {},
+          h('td', { class: 'nm' }, h('span', { style: `display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:${accColor(a.id)}` }), a.name,
+            h('small', {}, a.login || 'PIN-код'), st.status === 'err' ? h('div', {}, h('span', { class: 'flag', style: 'color:var(--bad);white-space:normal' }, '⚠ ' + st.error)) : null,
+            narrow ? h('div', {}, stEl) : null),
+          narrow ? null : h('td', {}, stEl),
+          narrow ? null : h('td', { class: 'r num' }, int(r.stores)),
+          h('td', { class: 'r num' }, uah(r.revenue)),
+          narrow ? null : h('td', { class: 'r num' }, dp === null ? '—' : h('span', { class: dp >= 0 ? 'up-good' : 'down-bad' }, (dp >= 0 ? '▲ ' : '▼ ') + nf1.format(Math.abs(dp)) + '%')),
+          h('td', { class: 'r num' }, int(r.receipts)),
+          narrow ? null : h('td', { class: 'r num' }, uah(share(r.sales_sum, r.receipts) / 100)));
+      })))),
+    h('button', { class: 'csv', onclick: load }, '↻ Оновити'));
+}
+
+function storesView(d) {
+  const rows = d.by_store || [];
+  const tot = d.totals;
+  const avgDiscPct = share(tot.discount, N(tot.revenue) + N(tot.discount));
+  const table = h('table', { class: 't' },
+    h('thead', {}, h('tr', {}, ['ТТ', 'Виручка', 'До попер.', 'Чеків', 'Сер. чек', 'Готівка', 'Знижки', 'Поверн.'].map((x, i) => h('th', { class: i ? 'r' : '' }, x)))),
+    h('tbody', {}, rows.map(r => {
+      const dp = N(r.prev_revenue) ? 100 * (N(r.revenue) - N(r.prev_revenue)) / N(r.prev_revenue) : null;
+      const dpct = share(r.discount, N(r.revenue) + N(r.discount));
+      return h('tr', {},
+        h('td', { class: 'nm' }, r.store_name || r.store_code, h('small', {}, r.store_code + (multi() ? ' · ' + r.acc_name : ''))),
+        h('td', { class: 'r num' }, uah(r.revenue)),
+        h('td', { class: 'r num' }, dp === null ? '—' : h('span', { class: dp >= 0 ? 'up-good' : 'down-bad' }, (dp >= 0 ? '▲ ' : '▼ ') + nf1.format(Math.abs(dp)) + '%')),
+        h('td', { class: 'r num' }, int(r.receipts)),
+        h('td', { class: 'r num' }, uah(share(r.sales_sum, r.receipts) / 100)),
+        h('td', { class: 'r num' }, pct(share(r.cash, N(r.cash) + N(r.card)))),
+        h('td', { class: 'r num' }, pct(dpct)),
+        h('td', { class: 'r num' }, int(r.returns)));
+    })));
+  const days = []; for (let x = S.from; x <= S.to; x = addDays(x, 1)) days.push(x);
+  const cell = new Map((d.by_day_store || []).map(r => [r.day + '|' + r.store_code, N(r.revenue)]));
+  const max = Math.max(1, ...cell.values());
+  const heat = days.length > 1 && days.length <= 62 ? h('div', { class: 'heat' }, h('table', {},
+    h('thead', {}, h('tr', {}, h('th'), days.map(x => h('th', {}, x.slice(8).replace(/^0/, ''))))),
+    h('tbody', {}, rows.map(r => h('tr', {}, h('th', {}, r.store_name || r.store_code), days.map(x => {
+      const v = cell.get(x + '|' + r.store_code) || 0;
+      const td = h('td', { style: 'background:' + seqColor(v, max) });
+      tipOn(td, `<b>${esc(r.store_name || r.store_code)}</b><br>${dlabel(x)}, ${dow(x)}: ${uah(v)}`); return td;
+    })))))) : null;
+  return h('div', {},
+    card('Виручка по точках', multi() ? 'Колір смуги — акаунт' : 'Довжина смуги — виручка за період', hbars(rows, {
+      label: r => esc(r.store_name || r.store_code) + (multi() ? ` <small>${esc(r.acc_name)}</small>` : ''), value: r => N(r.revenue), text: r => uah(r.revenue),
+      color: multi() ? r => accColor(r.acc) : null,
+      tip: r => `<b>${esc(r.store_name || r.store_code)}</b><br>${int(r.receipts)} чеків · сер. ${uah(share(r.sales_sum, r.receipts) / 100)}`,
+    })),
+    card('Порівняння точок', 'Знижки — % від суми до знижок (по мережі ' + pct(avgDiscPct) + ')', h('div', { class: 'tw' }, table),
+      csvBtn('точки', rows, [['ПРРО', r => r.store_code], ['ТТ', r => r.store_name], ['Виручка', r => N(r.revenue)], ['Попер. період', r => N(r.prev_revenue)], ['Чеків', r => N(r.receipts)], ['Середній чек', r => Math.round(share(r.sales_sum, r.receipts)) / 100], ['Готівка', r => N(r.cash)], ['Картка', r => N(r.card)], ['Знижки', r => N(r.discount)], ['Чеків зі знижкою', r => N(r.disc_receipts)], ['Повернень', r => N(r.returns)]])),
+    heat ? card('Виручка по днях і точках', 'Чим темніше клітинка — тим більша виручка того дня', heat) : null);
+}
+
+function productsView(d) {
+  const stList = (d.stores || []).filter(x => (d.by_store || []).some(r => r.store_code === x.code));
+  if (S.pstore && !stList.some(x => x.code === S.pstore)) S.pstore = '';
+  // вибрана ТТ — беремо продажі товару лише по ній
+  const all = !S.pstore ? (d.products || []) : (d.products || []).filter(p => p.by_store && p.by_store[S.pstore])
+    .map(p => { const b = p.by_store[S.pstore]; return { ...p, qty: b.qty, sum: b.sum, discount: b.discount, receipts: b.receipts, stores: 1 }; });
+  const totalSum = all.reduce((a, r) => a + N(r.sum), 0) || 1;
+  const sorted = all.slice().sort((a, b) => N(b.sum) - N(a.sum));
+  let acc = 0; const abc = new Map();
+  for (const r of sorted) { acc += N(r.sum); abc.set(r.code + '|' + r.name, acc / totalSum <= 0.8 ? 'A' : acc / totalSum <= 0.95 ? 'B' : 'C'); }
+  const K = r => abc.get(r.code + '|' + r.name);
+  const grpList = [...new Set(all.map(r => r.grp))].sort((a, b) => a === 'Без групи' ? 1 : b === 'Без групи' ? -1 : a.localeCompare(b, 'uk'));
+  if (S.pgrp && !grpList.includes(S.pgrp)) S.pgrp = '';
+  const body = h('div');
+  const draw = () => {
+    const q = S.pq.trim().toLowerCase();
+    let list = all.filter(r => (!S.pgrp || r.grp === S.pgrp) && (!q || q.split(/\s+/).every(w => String(r.name).toLowerCase().includes(w))));
+    const key = S.psort === 'qty' ? 'qty' : S.psort === 'discount' ? 'discount' : 'sum';
+    list.sort((a, b) => (S.pflop ? 1 : -1) * (N(a[key]) - N(b[key])));
+    const cnt = { A: 0, B: 0, C: 0 }; for (const r of all) cnt[K(r)]++;
+    body.innerHTML = '';
+    body.append(
+      h('div', { class: 'sub' }, S.pgrp
+        ? `${int(list.length)} товарів у групі «${S.pgrp}» · ${uah(list.reduce((a, r) => a + N(r.sum), 0))} · ${pct(share(list.reduce((a, r) => a + N(r.sum), 0), totalSum))} виручки`
+        : `${int(list.length)} товарів · A: ${cnt.A} (80% виручки) · B: ${cnt.B} · C: ${cnt.C}`),
+      h('div', { class: 'tw' }, h('table', { class: 't' },
+        h('thead', {}, h('tr', {}, ['Товар', 'К-сть', 'Сума', 'Частка', 'Знижки', 'ABC'].map((x, i) => h('th', { class: i ? 'r' : '' }, x)))),
+        h('tbody', {}, list.slice(0, S.plimit).map(r => h('tr', {},
+          h('td', { class: 'nm' }, r.name, h('small', {}, r.code + ' · ' + r.grp + (N(r.stores) > 1 ? ' · ' + r.stores + ' ТТ' : ''))),
+          h('td', { class: 'r num' }, qtyf(r.qty)),
+          h('td', { class: 'r num' }, uah(r.sum)),
+          h('td', { class: 'r num' }, pct(share(r.sum, totalSum))),
+          h('td', { class: 'r num' }, N(r.discount) >= 0.5 ? uah(r.discount) : '—'),
+          h('td', { class: 'r' }, h('span', { class: 'badge' + (K(r) === 'A' ? ' a' : '') }, K(r)))))))),
+      list.length > S.plimit ? h('button', { class: 'more', onclick: () => { S.plimit += 100; draw(); } }, `Показати ще (${int(list.length - S.plimit)})`) : null);
+  };
+  const tools = h('div', { class: 'tools' },
+    h('select', { onchange: e => { S.pstore = e.target.value; S.plimit = 50; render(); } }, h('option', { value: '' }, 'Усі ТТ'),
+      stList.map(x => h('option', { value: x.code, selected: x.code === S.pstore }, x.name))),
+    h('select', { onchange: e => { S.pgrp = e.target.value; S.plimit = 50; draw(); } }, h('option', { value: '' }, 'Усі групи'),
+      grpList.map(g => h('option', { value: g, selected: g === S.pgrp }, g))),
+    h('input', { placeholder: 'Пошук по назві товару', value: S.pq, oninput: e => { S.pq = e.target.value; S.plimit = 50; draw(); } }),
+    h('select', { onchange: e => { S.psort = e.target.value; draw(); } }, [['sum', 'За сумою'], ['qty', 'За кількістю'], ['discount', 'За знижками']].map(([v, l]) => h('option', { value: v, selected: v === S.psort }, l))),
+    h('select', { onchange: e => { S.pflop = e.target.value === 'flop'; draw(); } }, [['top', 'Топ'], ['flop', 'Антитоп']].map(([v, l]) => h('option', { value: v, selected: (v === 'flop') === S.pflop }, l))));
+  draw();
+  return card('Продажі товарів' + (S.pstore ? ' — ' + storeName(d, S.pstore) : ''), 'Сума — після знижок (знижку на чек розподілено між рядками пропорційно)', h('div', {}, tools, body),
+    csvBtn('товари' + (S.pstore ? '_' + storeName(d, S.pstore) : ''), sorted, [['Код', r => r.code], ['Товар', r => r.name], ['Група', r => r.grp], ['К-сть', r => Math.round(N(r.qty) * 1000) / 1000], ['Сума', r => Math.round(N(r.sum) * 100) / 100], ['Частка %', r => Math.round(share(r.sum, totalSum) * 100) / 100], ['Знижки', r => Math.round(N(r.discount) * 100) / 100], ['Чеків', r => N(r.receipts)], ['ТТ', r => N(r.stores)], ['ABC', r => K(r)]]));
+}
+
+function discountsView(d) {
+  const t = d.totals, p = d.prev;
+  const gross = N(t.revenue) + N(t.discount);
+  const discPct = share(t.discount, gross);
+  const pDiscPct = share(p.discount, N(p.revenue) + N(p.discount));
+  const avgDisc = N(t.disc_receipts) ? N(t.discount) / N(t.disc_receipts) : 0;
+  const type = d.disc_by_type || { receipt: 0, line: 0 };
+  const bl = ['Без знижки', 'до 5%', '5–10%', '10–20%', '20% і більше'];
+  const buckets = d.disc_buckets || [];
+  const stores = (d.by_store || []).filter(r => N(r.discount) || N(r.disc_receipts)).map(r => ({ ...r, pct: share(r.discount, N(r.revenue) + N(r.discount)), rpct: share(r.disc_receipts, r.receipts) })).sort((a, b) => b.pct - a.pct);
+  const cash = (d.disc_by_cashier || []).filter(r => N(r.discount)).map(r => ({ ...r, pct: share(r.discount, N(r.sales_sum) + N(r.discount)), rpct: share(r.disc_receipts, r.receipts) })).sort((a, b) => b.pct - a.pct);
+  const flagPct = (v, avg, n) => v > avg * 1.5 && v > 2 && N(n) >= 20;
+  return h('div', {},
+    h('div', { class: 'tiles' },
+      tile('Знижки', uah(t.discount), delta(N(t.discount), N(p.discount), false)),
+      tile('Частка знижок', pct(discPct), h('div', { class: 'd' }, 'від суми до знижок' + (N(p.revenue) ? ` · було ${pct(pDiscPct)}` : ''))),
+      tile('Чеків зі знижкою', int(t.disc_receipts), h('div', { class: 'd' }, pct(share(t.disc_receipts, t.receipts)) + ' усіх чеків')),
+      tile('Сер. знижка в чеку', uah(avgDisc), h('div', { class: 'd' }, 'серед чеків зі знижкою'))),
+    card('Вид знижки', 'На весь чек чи на окремий рядок', seg([
+      { label: 'На весь чек', value: N(type.receipt), color: 'var(--s1)', fmt: uah },
+      { label: 'На рядок', value: N(type.line), color: 'var(--s2)', fmt: uah }])),
+    card('Розмір знижки в чеку', 'Скільки чеків отримали знижку якого розміру (% від суми чека до знижки)', hbars(buckets, {
+      label: r => bl[r.ord], value: r => N(r.receipts), text: r => int(r.receipts) + ' чек. · ' + compact(r.discount) + ' ₴',
+      color: r => `var(--seq-${2 + r.ord})`,
+      tip: r => `<b>${bl[r.ord]}</b><br>${int(r.receipts)} чеків · знижки ${uah(r.discount)}`,
+    })),
+    card('Знижки по точках', `Частка знижок по мережі — ${pct(discPct)}`, h('div', { class: 'tw' }, h('table', { class: 't' },
+      h('thead', {}, h('tr', {}, ['ТТ', 'Знижки', 'Частка', 'Чеків зі знижкою'].map((x, i) => h('th', { class: i ? 'r' : '' }, x)))),
+      h('tbody', {}, stores.map(r => h('tr', {},
+        h('td', { class: 'nm' }, r.store_name || r.store_code, multi() ? h('small', {}, r.acc_name) : null),
+        h('td', { class: 'r num' }, uah(r.discount)), h('td', { class: 'r num' }, pct(r.pct)),
+        h('td', { class: 'r num' }, int(r.disc_receipts) + ' (' + pct(r.rpct) + ')')))))),
+      csvBtn('знижки_точки', stores, [['ПРРО', r => r.store_code], ['ТТ', r => r.store_name], ['Знижки', r => Math.round(N(r.discount) * 100) / 100], ['Частка %', r => Math.round(r.pct * 10) / 10], ['Чеків', r => N(r.receipts)], ['Чеків зі знижкою', r => N(r.disc_receipts)]])),
+    card('Знижки по продавцях', 'Хто і скільки дає знижок. «Макс.» виділено від 25%', h('div', { class: 'tw' }, h('table', { class: 't' },
+      h('thead', {}, h('tr', {}, ['Продавець', 'Знижки', 'Частка', 'Чеків зі знижкою', 'Макс.'].map((x, i) => h('th', { class: i ? 'r' : '' }, x)))),
+      h('tbody', {}, cash.map(r => h('tr', {},
+        h('td', { class: 'nm' }, r.cashier, h('small', {}, storeName(d, r.store_code) + (multi() ? ' · ' + storeAcc(d, r.store_code) : ''))),
+        h('td', { class: 'r num' }, uah(r.discount)), h('td', { class: 'r num' }, pct(r.pct)),
+        h('td', { class: 'r num' }, int(r.disc_receipts) + ' з ' + int(r.receipts)),
+        h('td', { class: 'r num' }, r.max_pct === null ? '—' : N(r.max_pct) >= 25 ? h('span', { class: 'flag' }, pct(r.max_pct)) : pct(r.max_pct))))))),
+      csvBtn('знижки_продавці', cash, [['ТТ', r => storeName(d, r.store_code)], ['Продавець', r => r.cashier], ['Знижки', r => Math.round(N(r.discount) * 100) / 100], ['Частка %', r => Math.round(r.pct * 10) / 10], ['Чеків', r => N(r.receipts)], ['Чеків зі знижкою', r => N(r.disc_receipts)], ['Макс. знижка %', r => Math.round(N(r.max_pct) * 10) / 10]])),
+    card('Товари, на які найбільше знижок', null, hbars((d.disc_products || []).slice(0, 15), {
+      label: r => esc(r.name), value: r => N(r.discount), text: r => uah(r.discount),
+      tip: r => `<b>${esc(r.name)}</b><br>знижки ${uah(r.discount)} · ${pct(share(r.discount, N(r.sum) + N(r.discount)))} від суми`,
+    }), csvBtn('знижки_товари', d.disc_products || [], [['Код', r => r.code], ['Товар', r => r.name], ['Група', r => r.grp], ['Знижки', r => Math.round(N(r.discount) * 100) / 100], ['Сума продажу', r => Math.round(N(r.sum) * 100) / 100]])),
+    card('Найбільші знижки', 'Чеки з найбільшою знижкою у % — для перевірки', h('div', { class: 'tw' }, h('table', { class: 't' },
+      h('thead', {}, h('tr', {}, ['Коли', 'ТТ / продавець', 'Сума', 'Знижка', '%', 'Вид'].map((x, i) => h('th', { class: i > 1 ? 'r' : '' }, x)))),
+      h('tbody', {}, (d.disc_big || []).map(r => {
+        const dt = new Date(r.created_at);
+        const when = dt.toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', timeZone: 'Europe/Kyiv' }) + ' ' + dt.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Kyiv' });
+        return h('tr', {}, h('td', { class: 'num', style: 'white-space:nowrap' }, when), h('td', { class: 'nm' }, r.cashier, h('small', {}, storeName(d, r.store_code))),
+          h('td', { class: 'r num' }, uah2(r.total)), h('td', { class: 'r num' }, uah2(r.discount)),
+          h('td', { class: 'r num' }, N(r.pct) >= 25 ? h('span', { class: 'flag' }, pct(r.pct)) : pct(r.pct)), h('td', { class: 'r' }, r.kind));
+      })))),
+      csvBtn('найбільші_знижки', d.disc_big || [], [['Дата', r => r.created_at], ['ТТ', r => storeName(d, r.store_code)], ['Продавець', r => r.cashier], ['Сума', r => N(r.total)], ['Знижка', r => Math.round(N(r.discount) * 100) / 100], ['%', r => Math.round(N(r.pct) * 10) / 10], ['Вид', r => r.kind]])));
+}
+
+// старт
+render();
+if (S.session) load();
+let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { if (S.data) render(); }, 200); });
+</script>
+</body>
+</html>
