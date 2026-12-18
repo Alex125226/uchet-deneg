@@ -376,6 +376,7 @@ async function load() {
     // прибрати з фільтрів недоступні регіони й ТТ
     const regs = allRegions(), fns = new Set(myPoints().map(p => p.fn));
     if (S.regions.some(r => !regs.includes(r))) { S.regions = S.regions.filter(r => regs.includes(r)); store.set('regions', S.regions); }
+    if (S.regions.length > 1) { S.regions = S.regions.slice(0, 1); store.set('regions', S.regions); }
     if (S.stores.some(c => !fns.has(c))) { S.stores = S.stores.filter(c => fns.has(c)); store.set('stores', S.stores); }
     if (S.tab === 'settings' && !isOwner()) S.tab = 'report';
     if (S.tab === 'settings') { S.loading = false; loadAdmin(); return; }
@@ -635,9 +636,8 @@ function headerView() {
     store.set('stores', S.stores); rebuild();
   };
   const toggleRegion = r => {
-    if (r === null) S.regions = [];
-    else S.regions = S.regions.includes(r) ? S.regions.filter(x => x !== r) : [...S.regions, r];
-    if (S.regions.length === allRegions().length) S.regions = [];
+    // обирається лише один регіон; повторне натискання — знову «Усі регіони»
+    S.regions = r === null || (S.regions.length === 1 && S.regions[0] === r) ? [] : [r];
     store.set('regions', S.regions);
     S.data = build();
     const ok = new Set(S.data.stores.map(x => x.code));
