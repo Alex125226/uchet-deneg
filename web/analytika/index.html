@@ -196,6 +196,18 @@ table.t tr:last-child td { border-bottom: 0; }
 // Чеки бере серверна функція Supabase «cb-analytics»: вона зберігає паролі Checkbox
 // і віддає кожному користувачу лише ТТ його регіонів. У браузері паролів Checkbox немає.
 // =====================================================================================
+// часовий пояс Києва: старі телефони знають лише назву «Europe/Kiev»
+const TZ = (() => { for (const z of ['Europe/Kyiv', 'Europe/Kiev']) { try { new Intl.DateTimeFormat('en-US', { timeZone: z }); return z; } catch (e) { /* далі */ } } return 'UTC'; })();
+// будь-яка помилка — показуємо на екрані замість порожньої сторінки
+function showFatal(msg) {
+  try {
+    const r = document.getElementById('root');
+    if (!r || r.dataset.fatal) return; r.dataset.fatal = '1';
+    r.innerHTML = '<div style="max-width:520px;margin:12vh auto;padding:20px;font:15px/1.5 system-ui,sans-serif"><b>Сторінка не змогла запуститися.</b><p style="color:#b91c1c;overflow-wrap:anywhere">' + String(msg).replace(/[<>&]/g, '') + '</p><p>Надішліть знімок екрана адміністратору. Можна спробувати скинути збережені налаштування:</p><button id="fx" style="padding:12px 18px;font-size:16px;border-radius:10px;border:0;background:#e08a00;color:#111;font-weight:700">Скинути і перезавантажити</button></div>';
+    document.getElementById('fx').onclick = () => { try { Object.keys(localStorage).filter(k => k.startsWith('cb_') && k !== 'cb_session').forEach(k => localStorage.removeItem(k)); } catch (e) { /* */ } location.reload(); };
+  } catch (e) { /* */ }
+}
+addEventListener('error', e => { if (!document.getElementById('root')?.children.length || !window.__started) showFatal(e.message || e); });
 const SUPABASE_URL = 'https://nmqhhomzyiguwglwirmw.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_NrtaLhUnLRJWbhr8zNzeyQ_OuK6Qof3';
 const FN_URL = SUPABASE_URL + '/functions/v1/cb-analytics';
@@ -248,18 +260,18 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- дати за Києвом ----------
 function kyivToday() {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 }
 const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const daysBetween = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 864e5);
-const kyivFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' });
+const kyivFmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' });
 function kyivParts(ms) {
   const p = {}; for (const x of kyivFmt.formatToParts(new Date(ms))) p[x.type] = x.value;
   return { day: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) % 24 };
 }
 function kyivOffset(iso) { // "+02:00" / "+03:00"
   try {
-    const v = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Kyiv', timeZoneName: 'shortOffset' }).formatToParts(new Date(iso + 'T12:00:00Z')).find(x => x.type === 'timeZoneName').value;
+    const v = new Intl.DateTimeFormat('en-US', { timeZone: TZ, timeZoneName: 'shortOffset' }).formatToParts(new Date(iso + 'T12:00:00Z')).find(x => x.type === 'timeZoneName').value;
     const m = v.match(/GMT([+-])(\d{1,2})(?::(\d\d))?/);
     if (m) return `${m[1]}${m[2].padStart(2, '0')}:${m[3] || '00'}`;
   } catch {}
@@ -641,6 +653,9 @@ function periodText() {
 function updatePeriodLine() { if ($periodLine) $periodLine.textContent = periodText(); }
 
 function render() {
+  try { renderInner(); window.__started = true; } catch (e) { console.error(e); showFatal((e && e.message) || e); }
+}
+function renderInner() {
   $root.innerHTML = ''; $periodLine = null;
   if (!S.session) return $root.append(loginView());
   if (!S.me && S.loading) return $root.append(h('div', { class: 'loading', style: 'margin-top:20vh' }, 'Вхід…'));
@@ -745,7 +760,7 @@ const ROLE_HELP = {
   viewer: 'бачить аналітику по всіх регіонах, нічого не змінює',
   region: 'бачить лише ТТ обраних регіонів',
 };
-const when = iso => iso ? new Date(iso).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Kyiv' }) : 'ще не входив';
+const when = iso => iso ? new Date(iso).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: TZ }) : 'ще не входив';
 async function loadAdmin() {
   S.adminBusy = true; S.adminErr = null; render();
   try { S.admin = await call('admin_get'); } catch (e) { S.adminErr = e.message; }
@@ -1152,7 +1167,7 @@ function discountsView(d) {
       h('thead', {}, h('tr', {}, ['Коли', 'ТТ / продавець', 'Сума', 'Знижка', '%', 'Вид'].map((x, i) => h('th', { class: i > 1 ? 'r' : '' }, x)))),
       h('tbody', {}, (d.disc_big || []).map(r => {
         const dt = new Date(r.created_at);
-        const when = dt.toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', timeZone: 'Europe/Kyiv' }) + ' ' + dt.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Kyiv' });
+        const when = dt.toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', timeZone: TZ }) + ' ' + dt.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
         return h('tr', {}, h('td', { class: 'num', style: 'white-space:nowrap' }, when), h('td', { class: 'nm' }, r.cashier, h('small', {}, storeName(d, r.store_code))),
           h('td', { class: 'r num' }, uah2(r.total)), h('td', { class: 'r num' }, uah2(r.discount)),
           h('td', { class: 'r num' }, N(r.pct) >= 25 ? h('span', { class: 'flag' }, pct(r.pct)) : pct(r.pct)), h('td', { class: 'r' }, r.kind));
