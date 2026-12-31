@@ -515,14 +515,16 @@ function build() {
     const seen = new Set();
     for (const l of x.lines) {
       const k = l.code + '|' + l.name;
-      let p = pm.get(k); if (!p) pm.set(k, p = { code: l.code, name: l.name, qty: 0, sum: 0, discount: 0, receipts: 0, st: new Set(), ac: new Set(), bs: {}, group: grpOf(x.acc, l) });
+      let p = pm.get(k); if (!p) pm.set(k, p = { code: l.code, name: l.name, qty: 0, sum: 0, discount: 0, receipts: 0, st: new Set(), ac: new Set(), bs: {}, bsd: {}, group: grpOf(x.acc, l) });
       p.qty += l.qty; p.sum += l.sum; p.discount += l.disc; p.st.add(x.fn); p.ac.add(x.acc);
       const b = p.bs[x.fn] || (p.bs[x.fn] = { qty: 0, sum: 0, discount: 0, receipts: 0 });
       b.qty += l.qty; b.sum += l.sum; b.discount += l.disc;
-      if (!seen.has(k)) { p.receipts++; b.receipts++; seen.add(k); }
+      const bd = p.bsd[x.fn + '|' + x.day] || (p.bsd[x.fn + '|' + x.day] = { qty: 0, sum: 0, discount: 0, receipts: 0 });
+      bd.qty += l.qty; bd.sum += l.sum; bd.discount += l.disc;
+      if (!seen.has(k)) { p.receipts++; b.receipts++; bd.receipts++; seen.add(k); }
     }
   }
-  const products = [...pm.values()].map(p => ({ code: p.code, name: p.name, qty: p.qty, sum: p.sum, discount: p.discount, receipts: p.receipts, stores: p.st.size, accs: [...p.ac].map(accName), grp: p.group, by_store: p.bs }))
+  const products = [...pm.values()].map(p => ({ code: p.code, name: p.name, qty: p.qty, sum: p.sum, discount: p.discount, receipts: p.receipts, stores: p.st.size, accs: [...p.ac].map(accName), grp: p.group, by_store: p.bs, by_store_day: p.bsd }))
     .sort((a, b) => b.sum - a.sum);
   // знижки
   const sells = cur.filter(x => x.type === 'S');
@@ -558,13 +560,13 @@ function tipOn(el, html) {
 }
 
 // ---------- CSV ----------
-function csvBtn(name, rows, cols) {
+function csvBtn(name, rows, cols, label) {
   return h('button', { class: 'csv', title: 'Завантажити для Excel', onclick: () => {
     const esc2 = v => { const t = v === null || v === undefined ? '' : typeof v === 'number' ? String(v).replace('.', ',') : String(v); return /[;"\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
     const text = '﻿' + [cols.map(c => c[0]).join(';'), ...rows.map(r => cols.map(c => esc2(c[1](r))).join(';'))].join('\r\n');
     const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' })), download: `${name}_${S.from}_${S.to}.csv` });
     document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
-  } }, '⬇ Excel');
+  } }, label || '⬇ Excel');
 }
 
 // ---------- графіки ----------
@@ -1082,6 +1084,21 @@ function productsView(d) {
   const K = r => abc.get(r.code + '|' + r.name);
   const grpList = [...new Set(all.map(r => r.grp))].sort((a, b) => a === 'Без групи' ? 1 : b === 'Без групи' ? -1 : a.localeCompare(b, 'uk'));
   if (S.pgrp && !grpList.includes(S.pgrp)) S.pgrp = '';
+  // рядки «товар × день × ТТ» з урахуванням обраної ТТ, групи і пошуку
+  const dailyRows = list => {
+    const q = S.pq.trim().toLowerCase();
+    const out = [];
+    for (const r of list) {
+      if (S.pgrp && r.grp !== S.pgrp) continue;
+      if (q && !q.split(/\s+/).every(w => String(r.name).toLowerCase().includes(w))) continue;
+      for (const [key, b] of Object.entries(r.by_store_day || {})) {
+        const [fn, day] = key.split('|');
+        if (S.pstore && fn !== S.pstore) continue;
+        out.push({ date: dmy(day), day, tt: storeName(d, fn), code: r.code, name: r.name, grp: r.grp, qty: b.qty, sum: b.sum, discount: b.discount, receipts: b.receipts });
+      }
+    }
+    return out.sort((a, b) => a.day.localeCompare(b.day) || a.tt.localeCompare(b.tt, 'uk') || b.sum - a.sum);
+  };
   const body = h('div');
   const draw = () => {
     const q = S.pq.trim().toLowerCase();
@@ -1115,7 +1132,8 @@ function productsView(d) {
     h('select', { onchange: e => { S.pflop = e.target.value === 'flop'; draw(); } }, [['top', 'Топ'], ['flop', 'Антитоп']].map(([v, l]) => h('option', { value: v, selected: (v === 'flop') === S.pflop }, l))));
   draw();
   return card('Продажі товарів' + (S.pstore ? ' — ' + storeName(d, S.pstore) : ''), 'Сума — після знижок (знижку на чек розподілено між рядками пропорційно)', h('div', {}, tools, body),
-    csvBtn('товари' + (S.pstore ? '_' + storeName(d, S.pstore) : ''), sorted, [['Код', r => r.code], ['Товар', r => r.name], ['Група', r => r.grp], ['К-сть', r => Math.round(N(r.qty) * 1000) / 1000], ['Сума', r => Math.round(N(r.sum) * 100) / 100], ['Частка %', r => Math.round(share(r.sum, totalSum) * 100) / 100], ['Знижки', r => Math.round(N(r.discount) * 100) / 100], ['Чеків', r => N(r.receipts)], ['ТТ', r => N(r.stores)], ['ABC', r => K(r)]]));
+    h('span', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, csvBtn('товари_по_днях' + (S.pstore ? '_' + storeName(d, S.pstore) : ''), dailyRows(sorted), [['Дата', r => r.date], ['ТТ', r => r.tt], ['Код', r => r.code], ['Товар', r => r.name], ['Група', r => r.grp], ['К-сть', r => Math.round(N(r.qty) * 1000) / 1000], ['Сума', r => Math.round(N(r.sum) * 100) / 100], ['Знижки', r => Math.round(N(r.discount) * 100) / 100], ['Чеків', r => N(r.receipts)]], '⬇ Excel по днях'),
+    csvBtn('товари' + (S.pstore ? '_' + storeName(d, S.pstore) : ''), sorted, [['Код', r => r.code], ['Товар', r => r.name], ['Група', r => r.grp], ['К-сть', r => Math.round(N(r.qty) * 1000) / 1000], ['Сума', r => Math.round(N(r.sum) * 100) / 100], ['Частка %', r => Math.round(share(r.sum, totalSum) * 100) / 100], ['Знижки', r => Math.round(N(r.discount) * 100) / 100], ['Чеків', r => N(r.receipts)], ['ТТ', r => N(r.stores)], ['ABC', r => K(r)]], '⬇ Excel разом')));
 }
 
 function discountsView(d) {
