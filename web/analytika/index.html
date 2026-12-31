@@ -475,7 +475,7 @@ function build() {
   // активні ТТ = каси, по яких були чеки в поточному або попередньому періоді
   const activeFns = new Set();
   for (const a of ready) for (const [day, list] of Object.entries(S.cache[a.id] || {})) if (day >= pf && day <= S.to) for (const x of list) if (inList(x.fn)) activeFns.add(x.fn);
-  const stores = allStores.filter(x => activeFns.has(x.code) && regOk(x.code)).sort((a, b) => a.region.localeCompare(b.region, 'uk') || a.name.localeCompare(b.name, 'uk'));
+  const stores = allStores.filter(x => regOk(x.code)) // показуємо всі ТТ зі списку точок, навіть без продажів.sort((a, b) => a.region.localeCompare(b.region, 'uk') || a.name.localeCompare(b.name, 'uk'));
   const nm = fn => (storesMap.get(fn) || {}).name || fn;
   const rg = fn => (storesMap.get(fn) || {}).region || '';
   const stOk = fn => regOk(fn) && (!S.stores.length || S.stores.includes(fn));
