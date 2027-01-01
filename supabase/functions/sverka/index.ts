@@ -24,7 +24,7 @@ async function loadGoods(acc: Acc) {
   const s = await fetch(CB + "/cashier/signin", { method: "POST", headers: h, body: JSON.stringify({ login: acc.login, password: acc.password }) });
   if (!s.ok) throw new Error("Checkbox: не удалось войти (" + s.status + ") " + (await s.text()).slice(0, 200));
   const token = (await s.json()).access_token;
-  const items: { code: string; name: string; price: number; group: string }[] = [];
+  const items: { code: string; name: string; price: number; group: string; w: boolean | null }[] = [];
   const limit = 500;
   for (let offset = 0; offset < 50000; offset += limit) {
     const r = await fetch(`${CB}/goods?offset=${offset}&limit=${limit}`, { headers: { ...h, Authorization: "Bearer " + token } });
@@ -37,7 +37,8 @@ async function loadGoods(acc: Acc) {
         code: String(g.code ?? ""),
         name: String(g.name),
         price: Math.round(Number(g.price)) / 100, // Checkbox отдаёт цену в копейках
-        group: String(g.group?.name ?? g.group_name ?? ""),
+        group: String(g.group?.name ?? g.group_name ?? g.category?.name ?? ""),
+        w: weightFlag(g),
       });
     }
     if (res.length < limit) break;
@@ -45,19 +46,28 @@ async function loadGoods(acc: Acc) {
   return items;
 }
 
-async function recognize(key: string | null, images: string[], catalog: { code: string; name: string }[]) {
+// Ваговий товар? Ищем булево поле про вес (is_weight, weighted, …) — точное имя поля в API не важно.
+function weightFlag(g: Record<string, unknown>): boolean | null {
+  for (const [k, v] of Object.entries(g)) {
+    if (/weight|ваг/i.test(k) && typeof v === "boolean") return v;
+    if (/weight|ваг/i.test(k) && (v === "true" || v === "false")) return v === "true";
+  }
+  return null;
+}
+
+async function recognize(key: string | null, images: string[], catalog: { code: string; name: string; w?: boolean | null }[]) {
   if (!key) throw new Error("Не задан ключ Claude API — откройте «Настройки»");
   const prompt = `Это фото приходной накладной (украинский или русский язык), возможно несколько страниц одной накладной.
 Извлеки все товарные строки ТОЧНО как в документе и передай их ОДНИМ вызовом инструмента invoice (обязательно вызови инструмент, без текста). Если фото несколько — это страницы одной накладной: объедини строки в один список без повторов; total — итог «Всього/Итого» из документа.
 Если поле не видно — null. Не выдумывай строки.
 ВАЖНО:
-1) "qty" и "unit" — количество и единица СТРОГО как в накладной, ничего не пересчитывай (ящ, уп, шт, кг…).
-2) Вес в названии («Голубці 5 кг», «Пельмені 0,8 кг», «400 г»): "pack_kg" — этот вес фасовки в кг из названия (или null). "kg" — сколько кг в ОДНОЙ единице из колонки количества: если единица кг — 1; если ящ/уп/шт/пач — pack_kg (или вес из отдельной колонки); если неизвестно — null.
-3) Сверь количество, цену и сумму между собой: qty × цена_из_документа должно давать sum. Используй это и вес из названия, чтобы понять, за что указана цена (за кг или за упаковку). "price" — цена за 1 кг: если цена в документе за кг — как есть; если за упаковку — цена ÷ kg (до копеек). Если определить нельзя — цена как в документе. "sum" — сумма строки как в документе.
+1) "qty", "unit", "unit_price", "sum" — СТРОГО как в накладной, ничего не пересчитывай: количество, единица (кг, шт, ящ, уп, пач, бл…), цена за эту единицу, сумма строки.
+2) Фасовка. "pack_kg" — вес одной упаковки из названия или колонки («Голубці 5 кг» → 5, «Масло 200г» → 0.2, «400 г» → 0.4), иначе null. "kg" — сколько кг в ОДНОЙ единице из колонки количества: ед. кг → 1; ящ/уп/пач/шт с известным весом → этот вес; иначе null. "pcs" — сколько штук в ОДНОЙ единице из колонки количества: ед. шт → 1; ящик/блок/упаковка с указанным количеством штук («ящ 20 шт», «бл 10шт», «3 шт.» в названии) → это число; иначе null.
+3) Сверь: qty × unit_price должно давать sum. Если не сходится — перечитай цифры; если в документе так и написано, оставь как есть.
 4) Вычеркнутые строки (перечёркнуты ручкой, зачёркнуты, помечены «Х»/«нет») НЕ включай в items — перечисли их в "crossed" (name и что видно). Если число в строке исправлено от руки (зачёркнуто и написано другое, дописано поверх) — бери ИСПРАВЛЕННОЕ значение, ставь "corrected": true и в "note" коротко: что было → что стало (например «кол-во 20 → 15»). Внимательно просматривай все рукописные пометки.
-Поле "code": код наиболее подходящего товара из справочника ниже (тот же продукт, тот же производитель/ТМ, та же фасовка). Если подходящего нет — null.
-Справочник (код | название):
-${catalog.map((p) => p.code + " | " + p.name).join("\n")}`;
+Поле "code": код наиболее подходящего товара из справочника ниже (тот же продукт, тот же производитель/ТМ, та же фасовка). Если подходящего нет — null. Пометка [шт] — товар продаётся поштучно, [кг] — на вес.
+Справочник (код | название | как продаётся):
+${catalog.map((p) => p.code + " | " + p.name + (p.w === false ? " | [шт]" : p.w === true ? " | [кг]" : "")).join("\n")}`;
   const num = { type: ["number", "null"] }, str = { type: ["string", "null"] };
   const tool = {
     name: "invoice",
@@ -67,7 +77,7 @@ ${catalog.map((p) => p.code + " | " + p.name).join("\n")}`;
       properties: {
         supplier: str, number: str, date: str, total: num,
         crossed: { type: "array", items: { type: "object", properties: { name: { type: "string" }, note: str }, required: ["name"] } },
-        items: { type: "array", items: { type: "object", properties: { name: { type: "string" }, unit: str, qty: num, pack_kg: num, kg: num, price: num, sum: num, code: str, corrected: { type: "boolean" }, note: str }, required: ["name", "qty", "unit", "pack_kg", "kg", "price", "sum", "code", "corrected"] } },
+        items: { type: "array", items: { type: "object", properties: { name: { type: "string" }, unit: str, qty: num, unit_price: num, sum: num, pack_kg: num, kg: num, pcs: num, code: str, corrected: { type: "boolean" }, note: str }, required: ["name", "qty", "unit", "unit_price", "sum", "pack_kg", "kg", "pcs", "code", "corrected"] } },
       },
       required: ["items", "total", "crossed"],
     },
@@ -157,6 +167,16 @@ Deno.serve(async (req) => {
       const { error } = await sb.from("sverka_prices").upsert({ account: acc.name, items, updated_at: at });
       if (error) throw new Error(error.message);
       return json({ items, at });
+    }
+    if (body.action === "goods_raw") {
+      if (!admin) return json({ error: "Только для администратора" }, 403);
+      const acc = accs.find((a) => a.name === body.account) || accs[0];
+      const h: Record<string, string> = { ...CB_H, "Content-Type": "application/json" };
+      if (acc.license_key) h["X-License-Key"] = acc.license_key;
+      const s = await fetch(CB + "/cashier/signin", { method: "POST", headers: h, body: JSON.stringify({ login: acc.login, password: acc.password }) });
+      const token = (await s.json()).access_token;
+      const r = await fetch(`${CB}/goods?offset=0&limit=3`, { headers: { ...h, Authorization: "Bearer " + token } });
+      return json(await r.json());
     }
     if (body.action === "recognize") {
       if (!Array.isArray(body.images) || !body.images.length) return json({ error: "Нет фото" }, 400);
